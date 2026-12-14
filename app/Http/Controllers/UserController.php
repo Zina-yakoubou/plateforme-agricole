@@ -113,7 +113,7 @@ class UserController extends Controller
      */
     public function create(Request $request): View
     {
-        $userConnecte = auth()->user();
+        $userConnecte = $request->user();
 
         /*
          * =====================================================
@@ -221,7 +221,7 @@ class UserController extends Controller
         StoreUserRequest $request
     ): RedirectResponse {
 
-        $userConnecte = auth()->user();
+        $userConnecte = $request->user();
 
         $roleId = $request->role_id;
 
@@ -418,7 +418,9 @@ class UserController extends Controller
          * Seul l'administrateur effectue les mutations
          * préfectorales.
          */
-        if (!auth()->user()->isAdmin()) {
+        $authenticatedUser = $request->user();
+
+        if (!$authenticatedUser instanceof User || !$authenticatedUser->isAdmin()) {
             abort(403);
         }
 
@@ -537,7 +539,7 @@ class UserController extends Controller
         User $user
     ): RedirectResponse {
 
-        if (auth()->id() === $user->id) {
+        if (\Illuminate\Support\Facades\Auth::id() === $user->id) {
 
             return redirect()
                 ->route('users.index')
@@ -567,7 +569,7 @@ class UserController extends Controller
         User $user
     ): RedirectResponse {
 
-        if (auth()->id() === $user->id) {
+        if (\Illuminate\Support\Facades\Auth::id() === $user->id) {
 
             return back()
                 ->with(

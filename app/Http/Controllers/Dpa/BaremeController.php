@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Dpa;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreBaremeRequest;
 use App\Http\Requests\UpdateBaremeRequest;
+use App\Models\Affectation;
 use App\Models\BaremeAgronomique;
 use App\Models\Culture;
 use App\Models\CultureParcelle;
@@ -14,6 +15,7 @@ use App\Models\Prefecture;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class BaremeController extends Controller
 {
@@ -22,7 +24,7 @@ class BaremeController extends Controller
         $user = Auth::user();
 
         // DPA : sa préfecture. Admin : filtre facultatif (null = toutes).
-        $prefectureId = $user->isAdmin()
+        $prefectureId = $this->isAdminUser()
             ? ($request->filled('prefecture_id') ? (int) $request->input('prefecture_id') : null)
             : $this->prefectureDuDpa();
 
@@ -51,7 +53,7 @@ class BaremeController extends Controller
             : Culture::orderBy('nomCulture')->get();
 
         $intrants = Intrant::orderBy('nom')->get();
-        $prefectures = $user->isAdmin() ? Prefecture::orderBy('nom')->get() : collect();
+        $prefectures = $this->isAdminUser() ? Prefecture::orderBy('nom')->get() : collect();
 
         // Référentiel : [ idCulture => [idIntrant, idIntrant, ...], ... ]
         $referentiel = DB::table('referentiel_culture_intrants')
@@ -68,7 +70,7 @@ class BaremeController extends Controller
     {
         $user = Auth::user();
 
-        $prefectureId = $user->isAdmin()
+        $prefectureId = $this->isAdminUser()
             ? (int) $request->validated('prefecture_id')
             : $this->prefectureDuDpa();
 
@@ -79,7 +81,7 @@ class BaremeController extends Controller
 
             if (! empty($validated['nouvelle_culture'])) {
                 // Seul un admin peut créer une nouvelle culture
-                if (! $user->isAdmin()) {
+                if (! $this->isAdminUser()) {
                     return redirect()->back()->withInput()->withErrors([
                         'culture_id' => "Vous ne pouvez définir un barème que pour une culture recensée dans votre préfecture.",
                     ]);
@@ -93,7 +95,7 @@ class BaremeController extends Controller
             }
 
             // Un DPA ne peut choisir qu'une culture recensée dans sa préfecture
-            if (! $user->isAdmin()
+            if (! $this->isAdminUser()
                 && (! $cultureId
                     || ! $this->culturesDeLaZone($prefectureId)->where('idCulture', $cultureId)->exists())) {
                 return redirect()->back()->withInput()->withErrors([
@@ -144,7 +146,7 @@ class BaremeController extends Controller
             }
 
             return redirect()
-                ->route('dpa.baremes.index', $user->isAdmin() ? ['prefecture_id' => $prefectureId] : [])
+                ->route('dpa.baremes.index', $this->isAdminUser() ? ['prefecture_id' => $prefectureId] : [])
                 ->with('success', $message);
         } catch (\Throwable $e) {
             report($e);
@@ -201,16 +203,71 @@ class BaremeController extends Controller
 
     private function prefectureDuDpa(): int
     {
-        $prefectureId = Auth::user()->prefectureId();
+        $user = Auth::user();
+
+        if (! $user) {
+            abort(403, 'Aucune préfecture rattachée à votre compte.');
+        }
+
+        // 1. Vérification directe sur l'utilisateur
+        $prefectureId = $user->prefecture_id ?? $user->idPrefecture ?? null;
+
+        // 2. Recherche dans la table exacte `rattachements_prefecture`
+        if (! $prefectureId && Schema::hasTable('rattachements_prefecture')) {
+            $rattachement = DB::table('rattachements_prefecture')
+                ->where('user_id', $user->id)
+                ->where(function ($q) {
+                    $q->where('statut', 'actif')
+                      ->orWhereNull('dateFin');
+                })
+                ->orderByDesc('created_at')
+                ->first();
+
+            if ($rattachement) {
+                $prefectureId = $rattachement->prefecture_id;
+            }
+        }
+
+        // 3. Repli via relation Eloquent si définie sur le modèle User
+        if (! $prefectureId && method_exists($user, 'rattachementPrefecture')) {
+            $rattachementRel = $user->rattachementPrefecture()
+                ->where(function ($q) {
+                    $q->where('statut', 'actif')
+                      ->orWhereNull('dateFin');
+                })
+                ->latest()
+                ->first();
+
+            $prefectureId = $rattachementRel?->prefecture_id;
+        }
 
         abort_if(! $prefectureId, 403, 'Aucune préfecture rattachée à votre compte.');
 
-        return $prefectureId;
+        return (int) $prefectureId;
+    }
+
+    private function isAdminUser(): bool
+    {
+        $user = Auth::user();
+        if (! $user) {
+            return false;
+        }
+
+        if (method_exists($user, 'isAdmin') && $user->isAdmin()) {
+            return true;
+        }
+
+        $roleAttr = data_get($user, 'role');
+        $roleVal = is_string($roleAttr)
+            ? strtolower(trim($roleAttr))
+            : strtolower(trim((string) ($roleAttr?->nom ?? $roleAttr?->libelle ?? $roleAttr?->code ?? '')));
+
+        return in_array($roleVal, ['admin', 'administrateur'], true);
     }
 
     private function verifierPropriete(BaremeAgronomique $bareme): void
     {
-        if (Auth::user()->isAdmin()) {
+        if ($this->isAdminUser()) {
             return;
         }
 
@@ -250,4 +307,9 @@ class BaremeController extends Controller
             ->whereIn('idCulture', $cultureIds)
             ->orderBy('nomCulture');
     }
+
+
+
+
+    
 }

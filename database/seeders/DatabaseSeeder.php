@@ -40,7 +40,8 @@ class DatabaseSeeder extends Seeder
             CultureIntrantSeeder::class,
             EquipesChaineAgricoleSeeder::class,
             CollecteIntrantsSeeder::class,
-
+            BaremeMoCsvSeeder::class,
+            Campagne2026MoSotoubouaSeeder::class,
 
             //DirecteurPrefectureSeeder::class,
             //AffectationSeeder::class,

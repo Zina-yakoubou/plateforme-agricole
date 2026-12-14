@@ -39,38 +39,39 @@
     </div>
 
     {{-- ===========================================================
-        RECHERCHE & BARRE D'OUTILS
-    ============================================================ --}}
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <form method="GET" action="{{ route('superviseur.equipes.index') }}" class="flex w-full max-w-md gap-2">
-            <input
-                type="text"
-                name="search"
-                value="{{ $search }}"
-                placeholder="Rechercher par libellé ou référence..."
-                class="w-full rounded-lg border border-slate-300 px-4 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-            />
-            <button
-                type="submit"
-                class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
-            >
-                Filtrer
-            </button>
-            @if($search)
-                <a
-                    href="{{ route('superviseur.equipes.index') }}"
-                    class="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50"
-                >
-                    Réinitialiser
-                </a>
-            @endif
-        </form>
-    </div>
-
-    {{-- ===========================================================
-        LISTE DES ÉQUIPES
+        LISTE DES ÉQUIPES (AVEC RECHERCHE INTÉGRÉE AU TABLEAU)
     ============================================================ --}}
     <div class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+
+        {{-- Barre de recherche intégrée dans l'en-tête du tableau --}}
+        <div class="border-b border-slate-200 bg-slate-50/70 px-6 py-4">
+            <form method="GET" action="{{ route('superviseur.equipes.index') }}" class="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <input
+                    type="text"
+                    name="search"
+                    value="{{ $search }}"
+                    placeholder="Rechercher par libellé ou référence..."
+                    class="w-full sm:max-w-md rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                />
+                <div class="flex items-center gap-2">
+                    <button
+                        type="submit"
+                        class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 transition"
+                    >
+                        Filtrer
+                    </button>
+                    @if($search)
+                        <a
+                            href="{{ route('superviseur.equipes.index') }}"
+                            class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 transition"
+                        >
+                            Réinitialiser
+                        </a>
+                    @endif
+                </div>
+            </form>
+        </div>
+
         @if($equipes->count())
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-slate-200 text-sm">
@@ -86,7 +87,14 @@
 
                     <tbody class="divide-y divide-slate-100 bg-white">
                         @foreach($equipes as $equipe)
-                            <tr class="hover:bg-slate-50 transition">
+                            @php
+                                $showUrl = route('superviseur.equipes.show', $equipe->reference ?? $equipe->idEquipe ?? $equipe->id);
+                            @endphp
+
+                            <tr
+                                data-href="{{ $showUrl }}"
+                                class="cursor-pointer hover:bg-slate-50 transition"
+                            >
                                 {{-- Libellé équipe --}}
                                 <td class="px-6 py-4 font-semibold text-slate-800">
                                     {{ $equipe->libelle ?? $equipe->nom ?? 'Sans nom' }}
@@ -124,9 +132,9 @@
                                 </td>
 
                                 {{-- Action --}}
-                                <td class="px-6 py-4 text-center">
+                                <td class="px-6 py-4 text-center" onclick="event.stopPropagation()">
                                     <a
-                                        href="{{ route('superviseur.equipes.show', $equipe->reference ?? $equipe->idEquipe ?? $equipe->id) }}"
+                                        href="{{ $showUrl }}"
                                         class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 transition"
                                     >
                                         Détails
@@ -152,5 +160,24 @@
     </div>
 
 </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('tr[data-href]').forEach(function (row) {
+            row.addEventListener('click', function (e) {
+                if (e.target.closest('a, button, input, select, textarea, form, label')) {
+                    return;
+                }
+                if (window.getSelection && window.getSelection().toString().length > 0) {
+                    return;
+                }
+                const url = this.getAttribute('data-href');
+                if (url) {
+                    window.location.href = url;
+                }
+            });
+        });
+    });
+</script>
 
 @endsection

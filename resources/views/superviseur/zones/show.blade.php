@@ -80,18 +80,18 @@ $membres = $equipe?->membres ?? collect();
 
             </div>
 
-            @if($village?->code)
+            {{-- @if($village?->code)
                 <p class="mt-2 text-sm text-gray-500">
                     Code village :
                     <span class="font-medium text-gray-700">
                         {{ $village->code }}
                     </span>
                 </p>
-            @endif
+            @endif --}}
 
         </div>
 
-        <div class="rounded-lg bg-gray-50 px-4 py-3">
+        {{-- <div class="rounded-lg bg-gray-50 px-4 py-3">
 
             <p class="text-xs uppercase tracking-wide text-gray-500">
                 Référence affectation
@@ -101,7 +101,7 @@ $membres = $equipe?->membres ?? collect();
                 {{ $affectation->reference }}
             </p>
 
-        </div>
+        </div> --}}
 
     </div>
 
@@ -204,7 +204,7 @@ $membres = $equipe?->membres ?? collect();
                 </p>
             </div>
 
-            @if($campagne?->codeCampagne)
+            {{-- @if($campagne?->codeCampagne)
 
                 <div>
                     <p class="text-xs font-medium uppercase tracking-wide text-gray-500">
@@ -216,7 +216,7 @@ $membres = $equipe?->membres ?? collect();
                     </p>
                 </div>
 
-            @endif
+            @endif --}}
 
             @if($campagne?->dateDebut)
 
@@ -317,7 +317,7 @@ $membres = $equipe?->membres ?? collect();
                     class="inline-flex rounded-full bg-gray-100
                            px-3 py-1 text-xs font-medium text-gray-700"
                 >
-                    {{ $equipe->reference }}
+                    {{ $equipe->nom }}
                 </span>
 
             @endif

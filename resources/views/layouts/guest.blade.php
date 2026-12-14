@@ -5,18 +5,18 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
-    <title>SIRA-TOGO — Système d'Information et de Recensement Agricole</title>
+    <title>SIRA — Système d'Information et de Recensement Agricole</title>
 
-    <link
-        rel="icon"
-        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23006a4f'/%3E%3Cpath d='M32 49V18' stroke='white' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M32 25C25 18 17 20 14 21C16 29 23 34 32 32' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M32 32C39 25 47 27 50 28C48 36 41 40 32 39' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='17' r='3.5' fill='%2343a842'/%3E%3C/svg%3E"
-    >
+    {{-- Favicon : même logo que la sidebar --}}
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}?v=2">
+    <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
+    <meta name="theme-color" content="#14532d">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
     <link
-        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700&display=swap"
         rel="stylesheet"
     >
 
@@ -29,7 +29,8 @@
 
         <header class="shrink-0 border-b border-slate-200 bg-white">
 
-            <div class="border-b border-slate-100 bg-[#006a4f]">
+            {{-- Bandeau supérieur --}}
+            <div class="border-b border-slate-100 bg-[#14532d]">
                 <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-1.5 text-[10px] text-white sm:px-6 lg:px-8">
 
                     <span>
@@ -43,69 +44,44 @@
                 </div>
             </div>
 
+            {{-- Barre principale --}}
             <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
 
-                <div class="flex items-center gap-3">
+                {{-- Logo + nom --}}
+                <a href="{{ url('/') }}"
+                   class="group flex items-center gap-3"
+                   aria-label="SIRA - Accueil">
 
-                    <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#006a4f]">
-
-                        <svg
-                            viewBox="0 0 64 64"
-                            class="h-7 w-7"
-                            fill="none"
-                            xmlns="http://www.w3.org/2000/svg"
-                            aria-hidden="true"
-                        >
-                            <path
-                                d="M32 49V18"
-                                stroke="white"
-                                stroke-width="4"
-                                stroke-linecap="round"
-                            />
-
-                            <path
-                                d="M32 25C25 18 17 20 14 21C16 29 23 34 32 32"
-                                stroke="white"
-                                stroke-width="4"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                            />
-
-                            <path
-                                d="M32 32C39 25 47 27 50 28C48 36 41 40 32 39"
-                                stroke="white"
-                                stroke-width="4"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                            />
-
-                            <circle
-                                cx="32"
-                                cy="17"
-                                r="3.5"
-                                fill="#43a842"
-                            />
-                        </svg>
-
-                    </div>
+                    <svg
+                        viewBox="0 0 64 64"
+                        class="h-10 w-10 shrink-0 transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-3"
+                        aria-hidden="true"
+                    >
+                        <rect width="64" height="64" rx="14" fill="#14532d"/>
+                        <path d="M43 22 C43 17 38 14.5 32 14.5 C26 14.5 21 17.5 21 22.5
+                                 C21 27.5 26 29.5 32 32 C38 34.5 43 36.5 43 41.5
+                                 C43 46.5 38 49.5 32 49.5 C26 49.5 21 47 21 42"
+                              fill="none" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round"/>
+                    </svg>
 
                     <div>
                         <p class="text-[10px] font-medium uppercase tracking-wider text-slate-400">
                             Système agricole
                         </p>
 
-                        <p class="text-base font-bold leading-tight text-[#006a4f]">
-                            SIRA-TOGO
+                        <p class="text-lg font-extrabold leading-tight tracking-[0.15em] text-[#14532d]">
+                            SIR<span class="text-[#43a842]">A</span>
                         </p>
                     </div>
 
-                </div>
+                </a>
 
+                {{-- Bouton --}}
                 <div>
                     @auth
                         <a
                             href="{{ url('/dashboard') }}"
-                            class="rounded-md bg-[#006a4f] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#00523d]"
+                            class="rounded-md bg-[#14532d] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#0f3d21]"
                         >
                             Tableau de bord
                         </a>
@@ -132,7 +108,7 @@
             <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-3 text-center sm:flex-row sm:text-left">
 
                 <p class="text-[10px] font-medium text-slate-500">
-                    SIRA-TOGO
+                    <span class="font-bold tracking-widest text-[#14532d]">SIRA</span>
                     <span class="mx-1 text-slate-300">•</span>
                     Système d'Information et de Recensement Agricole
                 </p>

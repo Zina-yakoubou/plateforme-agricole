@@ -10,7 +10,7 @@
                 <div class="space-y-5">
                     <div class="flex flex-wrap items-center gap-2">
                         <span class="inline-flex items-center rounded-md border border-[#ced4da] bg-[#ebeff4] px-3 py-1.5 text-sm font-medium text-[#333333]">
-                            Application nationale • Togo
+                            Conçue pour le Togo • Validée dans la préfecture de Mô
                         </span>
 
                         @if(isset($campagneActive))
@@ -21,16 +21,21 @@
                         @endif
                     </div>
 
-                    <h1 class="text-5xl font-extrabold tracking-tight text-[#006a4f] sm:text-6xl lg:text-7xl">
-                        SIRA-TOGO
-                    </h1>
+                    <div>
+                        <h1 class="text-5xl font-extrabold tracking-tight text-[#006a4f] sm:text-6xl lg:text-7xl">
+                            SIRA
+                        </h1>
+                        <p class="mt-2 text-sm font-semibold uppercase tracking-wider text-slate-500">
+                            Système d'Information de Recensement Agricole • Togo
+                        </p>
+                    </div>
 
                     <p class="text-xl font-semibold text-slate-800 sm:text-2xl">
-                        Le recensement agricole national, appuyé sur des données de référence fiables.
+                        Le recensement agricole, appuyé sur des données de référence fiables.
                     </p>
 
                     <p class="max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">
-                        SIRA-TOGO permet d'enregistrer les ménages agricoles, de localiser leurs parcelles
+                        SIRA permet d'enregistrer les ménages agricoles, de localiser leurs parcelles
                         par GPS et de connaître les cultures pratiquées, à partir de listes de référence
                         communes (territoires, cultures, intrants, barèmes) qui garantissent des données
                         cohérentes d'un agent à l'autre.
@@ -40,6 +45,9 @@
                         <p class="text-xs font-bold uppercase tracking-wider text-[#006a4f]">Thème du projet</p>
                         <p class="mt-1 text-sm leading-relaxed text-slate-800 sm:text-base">
                             Conception et réalisation d'une application web de recensement agricole et de gestion des données de référence : cas de la préfecture de Mô.
+                        </p>
+                        <p class="mt-2 text-xs leading-relaxed text-slate-500">
+                            SIRA est conçue pour toute préfecture du pays. La préfecture de Mô sert de terrain d'application et de validation.
                         </p>
                     </div>
 
@@ -70,7 +78,7 @@
                         </div>
                     @else
                         <div class="flex h-64 items-center justify-center rounded-2xl bg-[#006a4f] shadow-lg">
-                            <p class="text-2xl font-bold text-white">SIRA-TOGO</p>
+                            <p class="text-2xl font-bold text-white">SIRA</p>
                         </div>
                     @endif
                 </div>
@@ -115,7 +123,7 @@
                 <h2 class="text-sm font-bold uppercase tracking-wider text-[#006a4f]">Données de référence</h2>
                 <p class="mt-1 text-2xl font-bold text-slate-800 sm:text-3xl">Les mêmes listes pour tous les agents</p>
                 <p class="mx-auto mt-3 max-w-3xl text-sm leading-relaxed text-slate-600 sm:text-base">
-                    Les données de référence sont les listes officielles sur lesquelles s'appuie le recensement.
+                    Les données de référence sont les listes communes sur lesquelles s'appuie le recensement.
                     Elles évitent les noms différents pour une même culture ou un même intrant.
                 </p>
             </div>
@@ -125,7 +133,7 @@
                     ['Territoire', 'Préfectures, communes, cantons et villages.'],
                     ['Cultures', 'Liste des cultures pratiquées, classées par catégorie.'],
                     ['Intrants', 'Semences, engrais, herbicides, insecticides, fongicides et fumure organique.'],
-                    ['Référentiel et barèmes', 'Intrants possibles pour chaque culture, et doses recommandées par hectare.'],
+                    ['Référentiel et barèmes', 'Intrants possibles pour chaque culture, et doses recommandées par hectare, modifiables par la direction préfectorale.'],
                 ] as [$titre, $texte])
                     <div class="rounded-xl border border-[#ced4da] bg-white p-6 shadow-sm">
                         <h3 class="text-lg font-bold text-[#006a4f]">{{ $titre }}</h3>
@@ -137,12 +145,12 @@
 
 
         {{-- =========================================================
-            3. QUI UTILISE SIRA-TOGO
+            3. QUI UTILISE SIRA
         ========================================================= --}}
         <section class="mb-20">
             <div class="mb-8 text-center">
                 <h2 class="text-sm font-bold uppercase tracking-wider text-[#006a4f]">Utilisateurs</h2>
-                <p class="mt-1 text-2xl font-bold text-slate-800 sm:text-3xl">Qui utilise SIRA-TOGO ?</p>
+                <p class="mt-1 text-2xl font-bold text-slate-800 sm:text-3xl">Qui utilise SIRA ?</p>
             </div>
 
             <div class="grid gap-5 md:grid-cols-3">
@@ -161,7 +169,7 @@
                 <div class="rounded-xl border border-slate-100 bg-[#f8fafc] p-6">
                     <h3 class="text-lg font-bold text-[#006a4f]">Administration et gestion</h3>
                     <p class="mt-2 text-sm leading-relaxed text-slate-600 sm:text-base">
-                        Lance les campagnes, gère les données de référence (cultures, intrants, référentiel) et consulte les statistiques nationales.
+                        Lance les campagnes, gère les données de référence (cultures, intrants, référentiel) et consulte les statistiques.
                     </p>
                 </div>
             </div>
@@ -179,6 +187,12 @@
             <div class="mb-8 text-center">
                 <h2 class="text-sm font-bold uppercase tracking-wider text-[#006a4f]">Couverture du territoire</h2>
                 <p class="mt-1 text-2xl font-bold text-slate-800 sm:text-3xl">Données réelles enregistrées sur le territoire</p>
+
+                @if(isset($prefectureCas))
+                    <p class="mt-2 text-sm text-slate-500">
+                        Zone de validation : préfecture de {{ $prefectureCas->nom }}
+                    </p>
+                @endif
             </div>
 
             <div class="grid grid-cols-2 gap-5 text-center md:grid-cols-3">
@@ -216,9 +230,9 @@
             6. FOOTER
         ========================================================= --}}
         <footer class="border-t border-[#ced4da] pt-6 text-center">
-            <p class="text-sm font-semibold text-[#006a4f]">SIRA-TOGO</p>
+            <p class="text-sm font-semibold text-[#006a4f]">SIRA</p>
             <p class="mt-1 text-xs text-slate-500">
-                Système d'Information et de Recensement Agricole • République Togolaise
+                Système d'Information de Recensement Agricole • République Togolaise
             </p>
         </footer>
 

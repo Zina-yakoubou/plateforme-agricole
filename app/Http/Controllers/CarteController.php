@@ -27,7 +27,7 @@ class CarteController extends Controller
 
     public function index(): View
     {
-        abort_unless(Auth::user()?->isAdmin(), 403);
+        abort_unless(Auth::user()?->role === 'admin', 403);
 
         $cultures = $this->donneesCultures();
 

@@ -20,34 +20,6 @@
 
 <div class="w-full">
 
-    {{-- En-tête --}}
-    <div class="mb-5 flex flex-wrap items-start justify-between gap-4">
-        <div>
-            <h1 class="text-[28px] font-semibold leading-tight text-text-primary">Recensements</h1>
-            <p class="mt-1 text-sm text-text-secondary">
-                {{ $prefixe === 'dpa'
-                    ? 'Recensements réalisés dans votre préfecture.'
-                    : 'Recensements de toutes les préfectures.' }}
-            </p>
-        </div>
-
-        @if($prefixe === 'dpa' && $prefectureNom)
-            <div class="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
-                <span class="flex h-10 w-10 items-center justify-center rounded-lg bg-green-50 text-green-700">
-                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
-                              d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
-                    </svg>
-                </span>
-                <div>
-                    <p class="text-xs text-text-secondary">Ma préfecture</p>
-                    <p class="text-sm font-semibold text-text-primary">{{ $prefectureNom }}</p>
-                </div>
-            </div>
-        @endif
-    </div>
-
-    
     {{-- Tableau --}}
     <div class="overflow-hidden rounded-xl border border-slate-200 bg-white">
         {{-- Recherche et filtres --}}
@@ -162,29 +134,26 @@
                             $village = $r->maison?->village;
                         @endphp
 
-                        <tr class="hover:bg-slate-50/60">
+                        <tr
+                            data-href="{{ route($prefixe.'.recensements.show', $r) }}"
+                            class="cursor-pointer transition hover:bg-slate-50/60"
+                        >
 
-                            {{-- Numérotation 1, 2, 3… (continue d'une page à l'autre) --}}
+                            {{-- Numérotation 1, 2, 3… --}}
                             <td class="px-6 py-4 text-text-secondary">
                                 {{ $recensements->firstItem() + $loop->index }}
                             </td>
 
-                            {{-- Campagne (sans code) --}}
+                            {{-- Campagne --}}
                             <td class="px-6 py-4">
                                 <p class="font-semibold text-text-primary">{{ $r->campagne?->libelle ?? '—' }}</p>
                             </td>
 
-                            {{-- Maison et localisation (sans numéro de maison) --}}
+                            {{-- Maison et localisation --}}
                             <td class="px-6 py-4">
                                 <p class="font-semibold text-text-primary">
                                     Village de {{ $village?->nom ?? '—' }}
                                 </p>
-                                {{-- <p class="text-xs text-text-secondary">
-                                    {{ $village?->canton?->nom }}
-                                    @if($village?->canton?->commune?->nom)
-                                        · {{ $village->canton->commune->nom }}
-                                    @endif
-                                </p> --}}
                             </td>
 
                             <td class="px-6 py-4 text-text-primary">{{ $r->agent?->name ?? '—' }}</td>
@@ -202,7 +171,7 @@
                                 </span>
                             </td>
 
-                            <td class="px-6 py-4">
+                            <td class="px-6 py-4" onclick="event.stopPropagation()">
                                 <div class="flex justify-end">
                                     <a href="{{ route($prefixe.'.recensements.show', $r) }}"
                                        title="Consulter"
@@ -234,4 +203,23 @@
         @endif
     </div>
 </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('tr[data-href]').forEach(function (row) {
+            row.addEventListener('click', function (e) {
+                if (e.target.closest('a, button, input, select, textarea, form, label')) {
+                    return;
+                }
+                if (window.getSelection && window.getSelection().toString().length > 0) {
+                    return;
+                }
+                const url = this.getAttribute('data-href');
+                if (url) {
+                    window.location.href = url;
+                }
+            });
+        });
+    });
+</script>
 @endsection

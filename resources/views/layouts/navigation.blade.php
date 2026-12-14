@@ -9,13 +9,13 @@
 
                 <img
                     src="{{ asset('images/sira-mo.png') }}"
-                    alt="SIRA-MO"
+                    alt="SIRA"
                     class="w-14 h-14 object-contain">
 
                 <div>
 
                     <h1 class="text-2xl font-bold text-green-800">
-                        SIRA-TG
+                        SIRA
                     </h1>
 
                     <p class="text-xs text-gray-500">

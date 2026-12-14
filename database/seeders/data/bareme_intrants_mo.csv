@@ -1,0 +1,16 @@
+﻿campagne;region;culture;intrant;type_intrant;unite;quantite_par_ha;statut;subventionne;programme
+2026-2027;Centrale;maïs;semences;semence;kg;25;source;oui;"Semences certifiées ; kits FSRP"
+2026-2027;Centrale;maïs;NPK 15-15-15;engrais;kg;200;source;oui;"Prix subventionné NPK/urée ; kits FSRP"
+2026-2027;Centrale;maïs;urée 46%;engrais;kg;100;source;oui;"Prix subventionné NPK/urée ; kits FSRP"
+2026-2027;Centrale;sorgho;semences;semence;kg;8;source;à vérifier;
+2026-2027;Centrale;sorgho;NPK 15-15-15;engrais;kg;200;source;à vérifier;
+2026-2027;Centrale;sorgho;urée 46%;engrais;kg;100;source;à vérifier;
+2026-2027;Centrale;riz pluvial;NPK 15-15-15;engrais;kg;150;source;oui;"Prix subventionné NPK/urée ; kits FSRP"
+2026-2027;Centrale;riz pluvial;urée 46%;engrais;kg;50;source;oui;"Prix subventionné NPK/urée ; kits FSRP"
+2026-2027;Centrale;riz bas-fond/irrigué;NPK 15-15-15;engrais;kg;200;source;oui;"Prix subventionné NPK/urée ; kits FSRP"
+2026-2027;Centrale;riz bas-fond/irrigué;urée 46%;engrais;kg;100;source;oui;"Prix subventionné NPK/urée ; kits FSRP"
+2026-2027;Centrale;soja;semences;semence;kg;40;à confirmer;oui;"Semences certifiées ; kits FSRP"
+2026-2027;Centrale;soja;NPK 15-15-15;engrais;kg;150;source;à vérifier;Pas d'engrais dans les kits FSRP soja
+2026-2027;Centrale;arachide;semences;semence;kg;60;à confirmer;à vérifier;
+2026-2027;Centrale;arachide;super phosphate simple;engrais;kg;70;source;à vérifier;
+2026-2027;Centrale;manioc;boutures;semence;unité;10000;à confirmer;à vérifier;

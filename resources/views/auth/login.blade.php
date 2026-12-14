@@ -14,13 +14,15 @@
                     class="absolute inset-0 h-full w-full object-cover object-[75%_30%]"
                 >
             @else
-                <div class="absolute inset-0 bg-[#006a4f]"></div>
+                <div class="absolute inset-0 bg-[#14532d]"></div>
             @endif
 
-            <div class="absolute inset-0 bg-gradient-to-t from-[#006a4f]/90 via-[#006a4f]/30 to-transparent"></div>
+            <div class="absolute inset-0 bg-gradient-to-t from-[#14532d]/90 via-[#14532d]/30 to-transparent"></div>
 
             <div class="absolute inset-x-0 bottom-0 p-8">
-                <p class="text-3xl font-extrabold text-white">SIRA-Mô</p>
+                <p class="text-4xl font-extrabold tracking-[0.2em] text-white">
+                    SIR<span class="text-[#86efac]">A</span>
+                </p>
                 <p class="mt-2 max-w-md text-base leading-relaxed text-white/90">
                     Recensement agricole et gestion des données de référence
                     de la préfecture de Mô.
@@ -41,7 +43,7 @@
                     </h1>
 
                     <p class="mt-1 text-base text-slate-500">
-                        Accédez à votre espace SIRA-Mô
+                        Accédez à votre espace SIRA
                     </p>
 
                     <p class="mt-2 text-xs text-[#d11135]">
@@ -99,7 +101,7 @@
                                 required
                                 autofocus
                                 autocomplete="username"
-                                placeholder="exemple@siramo.tg"
+                                placeholder="exemple@sira.tg"
                                 class="w-full rounded-md border bg-white py-3 pl-11 pr-3 text-base text-[#333333] outline-none transition focus:border-[#43a842] focus:ring-2 focus:ring-[#43a842]/20 @error('email') border-[#d11135] @else border-[#ced4da] @enderror"
                             />
 
@@ -145,7 +147,7 @@
                             <button
                                 type="button"
                                 @click="showPassword = !showPassword"
-                                class="absolute inset-y-0 right-0 flex items-center px-3.5 text-slate-400 transition hover:text-[#006a4f]"
+                                class="absolute inset-y-0 right-0 flex items-center px-3.5 text-slate-400 transition hover:text-[#14532d]"
                                 :aria-label="showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
                             >
 
@@ -184,7 +186,7 @@
                         <div class="mt-3 text-right">
                             <a
                                 href="{{ route('password.request') }}"
-                                class="text-sm font-medium text-[#006a4f] transition hover:text-[#43a842] hover:underline"
+                                class="text-sm font-medium text-[#14532d] transition hover:text-[#43a842] hover:underline"
                             >
                                 Mot de passe oublié ?
                             </a>
@@ -196,11 +198,11 @@
 
                         <button
                             type="submit"
-                            class="flex w-full items-center justify-center gap-2 rounded-md bg-[#43a842] py-3.5 text-base font-semibold text-white shadow-sm transition hover:bg-[#378736] active:translate-y-[1px] focus:outline-none focus:ring-4 focus:ring-[#43a842]/20"
+                            class="group flex w-full items-center justify-center gap-2 rounded-md bg-[#43a842] py-3.5 text-base font-semibold text-white shadow-sm transition hover:bg-[#378736] active:translate-y-[1px] focus:outline-none focus:ring-4 focus:ring-[#43a842]/20"
                         >
                             Se connecter
 
-                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg class="h-5 w-5 transition-transform duration-200 group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path
                                     stroke-linecap="round"
                                     stroke-linejoin="round"
@@ -223,9 +225,12 @@
 
                     <a
                         href="{{ url('/') }}"
-                        class="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-[#006a4f] hover:underline"
+                        class="group mt-4 inline-flex items-center gap-2 rounded-full border border-[#14532d]/20 bg-[#14532d]/5 px-5 py-2.5 text-sm font-semibold text-[#14532d] transition duration-200 hover:border-[#14532d] hover:bg-[#14532d] hover:text-white focus:outline-none focus:ring-4 focus:ring-[#14532d]/20 active:translate-y-[1px]"
                     >
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg
+                            class="h-4 w-4 transition-transform duration-200 group-hover:-translate-x-1"
+                            fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                        >
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 17l-5-5m0 0l5-5m-5 5h12"/>
                         </svg>
                         Retour à l'accueil

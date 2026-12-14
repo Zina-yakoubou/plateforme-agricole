@@ -75,11 +75,14 @@ return new class extends Migration
             | État de la collecte
             |--------------------------------------------------------------------------
             */
-            $table->enum('statut', [
+           $table->enum('statut', [
                 'brouillon',
                 'en_cours',
+                'pret_a_soumettre',
                 'termine',
+                'a_corriger',
                 'valide',
+                'envoye',
             ])->default('brouillon');
 
             /*

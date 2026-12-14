@@ -316,7 +316,14 @@
 
                     @foreach($affectations as $affectation)
 
-                        <tr class="group transition hover:bg-[#f8faf9]">
+                        @php
+                            $showUrl = route('agent.affectations.show', $affectation);
+                        @endphp
+
+                        <tr
+                            data-href="{{ $showUrl }}"
+                            class="group cursor-pointer transition hover:bg-[#f8faf9]"
+                        >
 
                             {{-- =================================================
                                  N°
@@ -344,17 +351,6 @@
                                         {{ $affectation->campagne->libelle ?? '—' }}
 
                                     </div>
-
-                                    {{-- @if($affectation->campagne?->codeCampagne)
-
-                                        <div class="mt-1 font-mono text-xs
-                                                    font-medium text-[#006a4f]">
-
-                                            {{ $affectation->campagne->codeCampagne }}
-
-                                        </div>
-
-                                    @endif --}}
 
                                 </div>
 
@@ -442,13 +438,13 @@
                             {{-- =================================================
                                  ACTION
                             ================================================== --}}
-                            <td class="px-6 py-4 text-right">
+                            <td class="px-6 py-4 text-right" onclick="event.stopPropagation()">
 
                                 <div class="flex items-center justify-end gap-2">
 
                                     {{-- DÉTAIL DE L'AFFECTATION --}}
                                     <a
-                                        href="{{ route('agent.affectations.show', $affectation) }}"
+                                        href="{{ $showUrl }}"
                                         title="Voir l'affectation"
                                         class="inline-flex h-9 w-9
                                                items-center justify-center
@@ -472,7 +468,7 @@
                                                 stroke-linecap="round"
                                                 stroke-linejoin="round"
                                                 stroke-width="2"
-                                                d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-9.542-7z"
+                                                d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
                                             />
 
                                             <circle
@@ -573,5 +569,24 @@
 </div>
 
 </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('tr[data-href]').forEach(function (row) {
+            row.addEventListener('click', function (e) {
+                if (e.target.closest('a, button, input, select, textarea, form, label')) {
+                    return;
+                }
+                if (window.getSelection && window.getSelection().toString().length > 0) {
+                    return;
+                }
+                const url = this.getAttribute('data-href');
+                if (url) {
+                    window.location.href = url;
+                }
+            });
+        });
+    });
+</script>
 
 @endsection

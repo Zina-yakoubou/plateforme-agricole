@@ -11,11 +11,15 @@ use App\Models\Intrant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class BesoinIntrantController extends Controller
 {
     /** Seuls les recensements terminés ou validés entrent dans le calcul. */
     private const STATUTS_RETENUS = ['termine', 'valide'];
+
+    /** Préfixe des observations écrites par le calcul automatique (sert à ne pas toucher aux saisies manuelles). */
+    private const PREFIXE_OBSERVATION = 'Campagne ';
 
     /**
      * Affichage de la liste des besoins pour la préfecture du DPA avec filtres.
@@ -26,19 +30,13 @@ class BesoinIntrantController extends Controller
         $campagne     = $this->campagneChoisie($request);
         $table        = (new BesoinIntrant)->getTable();
 
-        // Filtre principal pour la liste et les totaux
+        // Filtre principal pour la liste et les totaux.
+        // La restriction à la préfecture du DPA est TOUJOURS appliquée, même sans campagne.
         $filtrer = fn ($q) => $q
-            ->when($campagne, fn ($q) => $q->whereIn(
+            ->whereIn(
                 $table . '.culture_parcelle_id',
-                $this->parcellesCultivees($prefectureId, $campagne->getKey())->select('cp.idCultureParcelle')
-            ))
-            // Filtre par campagne spécifique depuis le sélecteur
-            ->when($request->filled('campagne_id'), function ($q) use ($request) {
-                $q->whereIn(
-                    'culture_parcelle_id',
-                    $this->parcellesCultivees($this->prefectureCible(), $request->campagne_id)->select('cp.idCultureParcelle')
-                );
-            })
+                $this->parcellesCultivees($prefectureId, $campagne?->getKey())->select('cp.idCultureParcelle')
+            )
             // Filtre par culture
             ->when($request->filled('culture_id'), fn ($q) => $q->whereHas(
                 'cultureParcelle',
@@ -52,7 +50,7 @@ class BesoinIntrantController extends Controller
                     $m->where('village_id', $request->village_id);
                 });
             })
-            // Filtre par producteur (Nom ou Prénom)
+            // Filtre par producteur (nom ou prénom)
             ->when($request->filled('producteur'), function ($q) use ($request) {
                 $terme = $request->producteur;
                 $q->whereHas('cultureParcelle.parcelle.exploitation.exploitant', function ($ex) use ($terme) {
@@ -81,10 +79,12 @@ class BesoinIntrantController extends Controller
             ->orderBy('i.nom')
             ->get();
 
-        // Récupération des villages associés aux lignes affichées
-        $villagesIds = $besoins->pluck('culture_parcelle_id');
-        $villages = $villagesIds->isNotEmpty() 
-            ? $this->parcellesCultivees($prefectureId)->whereIn('cp.idCultureParcelle', $villagesIds)->pluck('v.nom', 'cp.idCultureParcelle') 
+        // Villages associés aux lignes affichées
+        $culturesParcellesIds = $besoins->pluck('culture_parcelle_id');
+        $villages = $culturesParcellesIds->isNotEmpty()
+            ? $this->parcellesCultivees($prefectureId)
+                ->whereIn('cp.idCultureParcelle', $culturesParcellesIds)
+                ->pluck('v.nom', 'cp.idCultureParcelle')
             : collect();
 
         // Données pour les listes déroulantes des filtres
@@ -106,6 +106,7 @@ class BesoinIntrantController extends Controller
 
     /**
      * Exécute le calcul global des besoins pour la préfecture du DPA.
+     * Formule : besoin = superficie retenue × dose du barème (avec plafond producteur éventuel).
      */
     public function lancerCalculGlobal(Request $request)
     {
@@ -123,8 +124,9 @@ class BesoinIntrantController extends Controller
             return back()->with('error', 'Aucune campagne disponible pour le calcul.');
         }
 
-        // 1. Récupération des parcelles cultivées de la préfecture pour la campagne
+        // 1. Parcelles cultivées de la préfecture pour la campagne (culture renseignée obligatoire)
         $lignes = $this->parcellesCultivees($prefectureId, $campagne->getKey())
+            ->whereNotNull('cp.culture_id')
             ->when($cultureId, fn ($q) => $q->where('cp.culture_id', $cultureId))
             ->get([
                 'cp.idCultureParcelle as cp_id',
@@ -141,7 +143,7 @@ class BesoinIntrantController extends Controller
 
         $lignes->each(fn ($l) => $l->ha = $this->superficieRetenue($l));
 
-        // 2. Récupération des barèmes actifs de la préfecture
+        // 2. Barèmes actifs de la préfecture
         $baremes = BaremeAgronomique::where('est_actif', true)
             ->where('prefecture_id', $prefectureId)
             ->when($cultureId, fn ($q) => $q->where('culture_id', $cultureId))
@@ -154,11 +156,13 @@ class BesoinIntrantController extends Controller
 
         $culturesSansBareme = [];
         $culturesCalculees  = [];
+        $ecrits             = [];   // "culture_parcelle-intrant" => true (besoins écrits pendant ce calcul)
         $compteur           = 0;
         $plafonnes          = 0;
+        $supprimes          = 0;
 
-        // 3. Traitement du calcul par transaction sécurisée
-        DB::transaction(function () use ($lignes, $baremes, $user, $campagne, &$culturesSansBareme, &$culturesCalculees, &$compteur, &$plafonnes) {
+        // 3. Calcul en transaction
+        DB::transaction(function () use ($lignes, $baremes, $user, $campagne, &$culturesSansBareme, &$culturesCalculees, &$ecrits, &$compteur, &$plafonnes, &$supprimes) {
 
             foreach ($lignes->groupBy(fn ($l) => $l->prefecture_id . '-' . $l->culture_id) as $cle => $lignesGroupe) {
 
@@ -200,19 +204,43 @@ class BesoinIntrantController extends Controller
                                     'dateEvaluation'     => now(),
                                     'agentEvaluateur_id' => $user->id,
                                     'observations'       => $estPlafonne
-                                        ? "Campagne {$campagne->libelle} : plafond producteur appliqué ({$plafond} {$unite})."
-                                        : "Campagne {$campagne->libelle} : superficie × dose du barème.",
+                                        ? self::PREFIXE_OBSERVATION . "{$campagne->libelle} : plafond producteur appliqué ({$plafond} {$unite})."
+                                        : self::PREFIXE_OBSERVATION . "{$campagne->libelle} : superficie × dose du barème.",
                                 ]
                             );
 
+                            $ecrits[$l->cp_id . '-' . $bareme->intrant_id] = true;
                             $compteur++;
                         }
                     }
                 }
             }
+
+            // Nettoyage : supprime les besoins calculés automatiquement qui n'ont plus de barème actif
+            // (barème désactivé ou supprimé). Les besoins saisis à la main ne sont pas touchés.
+            $lignes->pluck('cp_id')->unique()->values()->chunk(500)->each(function ($ids) use ($ecrits, &$supprimes) {
+                BesoinIntrant::whereIn('culture_parcelle_id', $ids)
+                    ->where('observations', 'like', self::PREFIXE_OBSERVATION . '%')
+                    ->get()
+                    ->each(function ($b) use ($ecrits, &$supprimes) {
+                        if (! isset($ecrits[$b->culture_parcelle_id . '-' . $b->intrant_id])) {
+                            $b->delete();
+                            $supprimes++;
+                        }
+                    });
+            });
         });
 
-        // 4. Message de retour synthétique
+        // 4. Parcelles portant plusieurs cultures sans superficie cultivée : la parcelle entière
+        //    est comptée pour chacune, ce qui peut surestimer les besoins.
+        $parcellesMultiCultures = $this->parcellesCultivees($prefectureId, $campagne->getKey())
+            ->whereNotNull('cp.culture_id')
+            ->groupBy('p.idParcelle')
+            ->havingRaw('COUNT(*) > 1 AND SUM(CASE WHEN cp.superficieCultivee IS NULL OR cp.superficieCultivee <= 0 THEN 1 ELSE 0 END) > 0')
+            ->pluck('p.idParcelle')
+            ->count();
+
+        // 5. Message de retour
         $message = sprintf(
             'Campagne « %s » : %d culture(s) calculée(s), %d besoin(s) mis à jour.',
             $campagne->libelle,
@@ -224,6 +252,10 @@ class BesoinIntrantController extends Controller
             $message .= " {$plafonnes} producteur(s) limité(s) par le plafond.";
         }
 
+        if ($supprimes > 0) {
+            $message .= " {$supprimes} ancien(s) besoin(s) sans barème actif supprimé(s).";
+        }
+
         if ($culturesSansBareme) {
             $noms = Culture::whereIn('idCulture', array_keys($culturesSansBareme))
                 ->orderBy('nomCulture')
@@ -233,12 +265,16 @@ class BesoinIntrantController extends Controller
             $message .= " Cultures ignorées faute de barème actif : {$noms}.";
         }
 
+        if ($parcellesMultiCultures > 0) {
+            $message .= " Attention : {$parcellesMultiCultures} parcelle(s) portent plusieurs cultures sans superficie cultivée renseignée ; la surface entière est comptée pour chaque culture.";
+        }
+
         return redirect()
             ->route('dpa.besoins.index', array_filter(['culture_id' => $cultureId]))
             ->with('success', $message);
     }
 
-    /** Détermination de la campagne active ou sélectionnée. */
+    /** Détermination de la campagne choisie, ou à défaut la dernière clôturée. */
     private function campagneChoisie(Request $request): ?CampagneRecensement
     {
         if ($request->filled('campagne_id')) {
@@ -250,18 +286,53 @@ class BesoinIntrantController extends Controller
             ->first() ?? CampagneRecensement::orderByDesc('idCampagne')->first();
     }
 
-    /** Sécurisation stricte de la préfecture du DPA connecté.[cite: 2] */
+    /** Préfecture du DPA connecté. */
+    /** Préfecture du DPA connecté. */
     private function prefectureCible(): int
     {
         $user = Auth::user();
-        $prefectureId = $user->prefectureId();
+
+        if (! $user) {
+            abort(403, 'Aucune préfecture rattachée à votre compte DPA.');
+        }
+
+        $prefectureId = $user->prefecture_id ?? $user->idPrefecture ?? null;
+
+        if (! $prefectureId && Schema::hasTable('rattachements_prefecture')) {
+            $rattachement = DB::table('rattachements_prefecture')
+                ->where('user_id', Auth::id())
+                ->where(function ($q) {
+                    $q->where('statut', 'actif')
+                        ->orWhereNull('dateFin');
+                })
+                ->orderByDesc('dateDebut')
+                ->orderByDesc('id')
+                ->first();
+
+            if ($rattachement) {
+                $prefectureId = $rattachement->prefecture_id ?? null;
+            }
+        }
+
+        if (! $prefectureId && method_exists($user, 'rattachementPrefecture')) {
+            $rattachementRel = $user->rattachementPrefecture()
+                ->where(function ($q) {
+                    $q->where('statut', 'actif')
+                        ->orWhereNull('dateFin');
+                })
+                ->orderByDesc('dateDebut')
+                ->orderByDesc('id')
+                ->first();
+
+            $prefectureId = $rattachementRel?->prefecture_id ?? null;
+        }
 
         abort_if(! $prefectureId, 403, 'Aucune préfecture rattachée à votre compte DPA.');
 
         return (int) $prefectureId;
     }
 
-    /** Calcul de la superficie utile (surface cultivée avec repli sur la surface parcelle).[cite: 2] */
+    /** Superficie utile : surface cultivée (plafonnée à la parcelle), sinon surface de la parcelle (en hectares). */
     private function superficieRetenue(object $ligne): float
     {
         $parcelle = (float) $ligne->ha_parcelle;
@@ -270,7 +341,7 @@ class BesoinIntrantController extends Controller
         return $cultivee > 0 ? min($cultivee, $parcelle) : $parcelle;
     }
 
-    /** Requête de jointure complète pour remonter jusqu'au village et à la préfecture du DPA.[cite: 2] */
+    /** Jointure complète : culture de parcelle jusqu'au village et à la préfecture. */
     private function parcellesCultivees(?int $prefectureId = null, ?int $campagneId = null)
     {
         return DB::table('cultures_parcelles as cp')

@@ -108,6 +108,10 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
 
     // Intrants possibles d'une culture
     Route::put('/referentiel/cultures/intrants', [ReferentielController::class, 'syncIntrants'])->name('referentiel.cultures.intrants');
+    Route::get('/besoins', [\App\Http\Controllers\Admin\BesoinIntrantController::class, 'index'])
+            ->name('besoins.index');
+    Route::get('/journal-activites', [\App\Http\Controllers\Admin\JournalActiviteController::class, 'index'])
+            ->name('journal.index');
 });
 /*
 |--------------------------------------------------------------------------
@@ -280,12 +284,21 @@ Route::middleware(['auth'])
         Route::get('/suivi', [SuperviseurController::class, 'suivi'])->name('suivi.index');
         Route::get('/controle-qualite', [SuperviseurController::class, 'controleQualite'])->name('controle-qualite.index');
         Route::post('/suivi/visite', [SuperviseurController::class, 'enregistrerVisite'])
-        ->name('suivi.visite');
-        // ⬇️ AJOUTER CETTE ROUTE ⬇️
+            ->name('suivi.visite');
         Route::get('/suivi/village/{villageId}/maisons', [SuperviseurController::class, 'maisons'])
             ->name('suivi.maisons');
         Route::get('/besoins', [BesoinIntrantController::class, 'index'])
-        ->name('besoins.index');
+            ->name('besoins.index');
+
+        // Contrôle qualité : validation, renvoi à corriger et envoi des fiches validées
+        Route::post('/controle-qualite/recensements/{recensement:uid}/valider', [SuperviseurController::class, 'validerRecensement'])
+            ->name('recensements.valider');
+        Route::post('/controle-qualite/recensements/{recensement:uid}/renvoyer', [SuperviseurController::class, 'renvoyerCorrection'])
+            ->name('recensements.renvoyer');
+        Route::post('/controle-qualite/envoyer-fiches', [SuperviseurController::class, 'envoyerFiches'])
+            ->name('envoyerFiches');
+        Route::get('/validations', [SuperviseurController::class, 'validations'])
+            ->name('validations.index');
     });
 
 
@@ -305,28 +318,35 @@ Route::middleware(['auth'])
 
         /* RECENSEMENTS */
         Route::get('/mes-recensements', [RecensementController::class, 'index'])->name('recensements.index');
-        Route::get('/mes-recensements/{recensement}', [RecensementController::class, 'show'])->name('recensements.show');
+        Route::get('/mes-recensements/a-soumettre', [RecensementController::class, 'aSoumettre'])
+            ->name('recensements.a-soumettre');
+        Route::post('/{recensement}/resoumettre', [RecensementController::class, 'resoumettre'])
+            ->name('agent.recensements.resoumettre');
+        Route::post('/mes-recensements/soumettre-lot', [RecensementController::class, 'soumettreLot'])
+            ->name('recensements.soumettre-lot');
+        Route::get('/mes-recensements/{recensement}', [RecensementController::class, 'show'])
+            ->whereNumber('recensement')
+            ->name('recensements.show');
         Route::post('/mes-affectations/{affectation}/maisons/{maison}/recensement', [RecensementController::class, 'commencer'])->name('recensements.commencer');
         Route::patch('/mes-recensements/{recensement}/mettre-en-cours', [RecensementController::class, 'mettreEnCours'])->name('recensements.mettre-en-cours');
         Route::patch('/mes-recensements/{recensement}/terminer', [RecensementController::class, 'terminer'])->name('recensements.terminer');
         Route::post('recensements/{recensement}/cloturer', [RecensementController::class, 'cloturerMaison'])->name('recensements.cloturer');
+
         /* MAISONS : liste des recensements d'une maison */
         Route::get('/maisons/{maison}/recensements', [MaisonController::class, 'recensements'])
-        ->whereNumber('maison')
-        ->name('maisons.recensements');
+            ->whereNumber('maison')
+            ->name('maisons.recensements');
+        Route::get('/maisons/{maison}/recensements', [MaisonController::class, 'recensements'])
+            ->whereNumber('maison')
+            ->name('maisons.recensements.index');
+
         Route::get('/incomplets', [RecensementController::class, 'incomplets'])->name('incomplets');
         Route::get('/recensements/{recensement}/menages/{menage}/mise-a-jour', [MenageController::class, 'miseAJour'])
             ->name('recensements.menages.mise-a-jour');
         Route::post('/recensements/{recensement}/menages/{menage}/mise-a-jour', [MenageController::class, 'enregistrerMiseAJour'])
             ->name('recensements.menages.mise-a-jour.store');
-
-
-        /* -------------------------------------------------------- */
-        /* C'ICI QU'IL FAUT L'AJOUTER :                             */
-        /* -------------------------------------------------------- */
-        Route::get('/maisons/{maison}/recensements', [MaisonController::class, 'recensements'])
-            ->whereNumber('maison')
-            ->name('maisons.recensements.index');
+        Route::post('/recensements/{recensement:uid}/resoumettre', [RecensementController::class, 'resoumettre'])
+            ->name('recensements.resoumettre');
 
         /* MÉNAGES (Aplaties) */
         Route::get('/recensements/{recensement}/menages', [MenageController::class, 'index'])->name('recensements.menages.index');
@@ -335,7 +355,6 @@ Route::middleware(['auth'])
         Route::get('/menages/{menage}/edit', [MenageController::class, 'edit'])->name('recensements.menages.edit');
         Route::put('/menages/{menage}', [MenageController::class, 'update'])->name('recensements.menages.update');
         Route::delete('/menages/{menage}', [MenageController::class, 'destroy'])->name('recensements.menages.destroy');
-
 
         /* EXPLOITANTS (Aplaties) */
         Route::get('/menages/{menage}/exploitants', [ExploitantController::class, 'index'])->name('recensements.menages.exploitants.index');

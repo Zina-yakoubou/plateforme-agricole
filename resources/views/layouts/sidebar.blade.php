@@ -54,12 +54,8 @@
 
         <div class="flex items-center gap-3 min-w-0">
 
-            {{-- <img
-                src="{{ asset('images/im.png') }}"
-                class="w-9 h-9 rounded-md shrink-0"
-                alt="SIRA-Mô"
-            > --}}
-
+           
+{{-- 
             <svg width="40" height="40" viewBox="0 0 64 64" aria-hidden="true" class="shrink-0">
                 <rect width="64" height="64" rx="14" fill="#14532d"/>
                 <path d="M43 22 C43 17 38 14.5 32 14.5 C26 14.5 21 17.5 21 22.5
@@ -73,14 +69,41 @@
                 x-show="!sidebarCollapsed"
                 x-transition.opacity
             >
-                <h2 class="text-sm font-bold text-text-primary leading-tight whitespace-nowrap">
-                    SIRA-TOGO
+                <h2  height="40" class="text-sm font-bold text-text-primary leading-tight whitespace-nowrap">
+        
+                    IRA
                 </h2>
 
-                <p class="text-xs text-text-secondary whitespace-nowrap">
-                    Recensement Agricole
-                </p>
-            </div>
+                
+            </div> --}}
+
+            <a href="{{ url('/') }}"
+                class="group flex items-center gap-3 min-w-0"
+                aria-label="SIRA - Accueil">
+
+                {{-- Logo : le S dans le carré vert --}}
+                <svg width="40" height="40" viewBox="0 0 64 64" aria-hidden="true"
+                    class="shrink-0 transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-3">
+                    <rect width="64" height="64" rx="14" fill="#14532d"/>
+                    <path d="M43 22 C43 17 38 14.5 32 14.5 C26 14.5 21 17.5 21 22.5
+                            C21 27.5 26 29.5 32 32 C38 34.5 43 36.5 43 41.5
+                            C43 46.5 38 49.5 32 49.5 C26 49.5 21 47 21 42"
+                        fill="none" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round"/>
+                </svg>
+
+                {{-- Nom --}}
+                <div class="min-w-0 flex flex-col justify-center"
+                    x-show="!sidebarCollapsed"
+                    x-transition.opacity>
+                    <h2 class="text-lg font-extrabold tracking-[0.18em] leading-none whitespace-nowrap text-green-900">
+                        SIR<span class="text-green-500">A</span>
+                    </h2>
+                    <p class="mt-1 text-[10px] font-medium uppercase tracking-[0.2em] leading-none whitespace-nowrap text-text-secondary">
+                        Recensement Agricole
+                    </p>
+                </div>
+
+            </a>
 
         </div>
 
@@ -280,9 +303,9 @@
             //     'title'   => 'Carte des exploitations',
             //     'icon'    => 'M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7',
             // ],
-            [
-                'route'   => 'admin.activites.index',
-                'pattern' => 'admin.activites.*',
+           [
+                'route'   => 'admin.journal.index',
+                'pattern' => 'admin.journal.*',
                 'label'   => "Journal d'activités",
                 'title'   => "Journal d'activités",
                 'icon'    => 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01',
@@ -817,7 +840,7 @@
                 <p
                     x-show="!sidebarCollapsed"
                     class="mb-3 px-1 text-xs uppercase tracking-widest
-                           text-text-muted whitespace-nowrap"
+                        text-text-muted whitespace-nowrap"
                 >
                     Recensement
                 </p>
@@ -829,13 +852,12 @@
                     @click="sidebarOpen = false"
                     :class="sidebarCollapsed ? 'lg:justify-center lg:px-0' : 'px-4'"
                     class="mb-1 flex items-center gap-3 rounded-md py-3
-                           transition-colors duration-150
-                           {{ request()->routeIs('agent.affectations*')
+                        transition-colors duration-150
+                        {{ request()->routeIs('agent.affectations*')
                                 ? 'bg-green-50 text-green-700 font-semibold'
                                 : 'text-text-secondary hover:bg-background-muted' }}"
                     title="Mes affectations"
                 >
-
                     <svg
                         class="h-5 w-5 shrink-0"
                         fill="none"
@@ -847,9 +869,9 @@
                             stroke-linecap="round"
                             stroke-linejoin="round"
                             d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2
-                               M9 5a3 3 0 006 0
-                               M9 12h6
-                               M9 16h4"
+                            M9 5a3 3 0 006 0
+                            M9 12h6
+                            M9 16h4"
                         />
                     </svg>
 
@@ -860,23 +882,21 @@
                     >
                         Mes affectations
                     </span>
-
                 </a>
 
 
                 {{-- MES RECENSEMENTS --}}
-                {{-- <a
+                <a
                     href="{{ route('agent.recensements.index') }}"
                     @click="sidebarOpen = false"
                     :class="sidebarCollapsed ? 'lg:justify-center lg:px-0' : 'px-4'"
                     class="mb-1 flex items-center gap-3 rounded-md py-3
-                           transition-colors duration-150
-                           {{ request()->routeIs('agent.recensements*') && !request()->has('statut')
+                        transition-colors duration-150
+                        {{ request()->routeIs('agent.recensements*') && !request()->has('statut')
                                 ? 'bg-green-50 text-green-700 font-semibold'
                                 : 'text-text-secondary hover:bg-background-muted' }}"
                     title="Mes recensements"
                 >
-
                     <svg
                         class="h-5 w-5 shrink-0"
                         fill="none"
@@ -888,13 +908,12 @@
                             stroke-linecap="round"
                             stroke-linejoin="round"
                             d="M8 6h11
-                               M8 12h11
-                               M8 18h11"
+                            M8 12h11
+                            M8 18h11"
                         />
-
-                        <circle cx="4" cy="6" r="1"/>
-                        <circle cx="4" cy="12" r="1"/>
-                        <circle cx="4" cy="18" r="1"/>
+                        <circle cx="4" cy="6" r="1" />
+                        <circle cx="4" cy="12" r="1" />
+                        <circle cx="4" cy="18" r="1" />
                     </svg>
 
                     <span
@@ -904,72 +923,36 @@
                     >
                         Mes recensements
                     </span>
+                </a>
 
-                </a> --}}
 
-
-                {{-- À RAPPELER / INCOMPLETS --}}
-                {{-- <a
-                    href="{{ route('agent.recensements.index', ['statut' => 'en_attente']) }}"
-                    @click="sidebarOpen = false"
-                    :class="sidebarCollapsed ? 'lg:justify-center lg:px-0' : 'px-4'"
-                    class="mb-1 flex items-center gap-3 rounded-md py-3
-                           transition-colors duration-150
-                           {{ request()->routeIs('agent.recensements*') && request('statut') === 'en_attente'
-                                ? 'bg-amber-50 text-amber-700 font-semibold'
-                                : 'text-text-secondary hover:bg-background-muted' }}"
-                    title="Dossiers à rappeler ou incomplets"
-                >
-
-                    <svg
-                        class="h-5 w-5 shrink-0 text-amber-500"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                    >
-                        <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="1.8"
-                            d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                        />
-                    </svg>
-
-                    <span
-                        x-show="!sidebarCollapsed"
-                        x-transition.opacity
-                        class="whitespace-nowrap"
-                    >
-                        À rappeler / Incomplets
-                    </span>
-
-                </a> --}}
-                {{-- @php
-                    $isRappel = request()->routeIs('agent.recensements*') && request('statut') === 'en_attente';
+                {{-- ENVOYER AU SUPERVISEUR (BROUILLONS / REJETÉS) --}}
+               @php
+                    $isASoumettre = request()->routeIs('agent.recensements.a-soumettre');
                 @endphp
 
                 <a
-                    href="{{ route('agent.recensements.index', ['statut' => 'en_attente']) }}"
+                    href="{{ route('agent.recensements.a-soumettre') }}"
                     @click="sidebarOpen = false"
                     :class="sidebarCollapsed ? 'lg:justify-center lg:px-0' : 'px-4'"
                     class="mb-1 flex items-center gap-3 rounded-md py-3
                         transition-colors duration-150
-                        {{ $isRappel
+                        {{ $isASoumettre
                                 ? 'bg-green-50 text-green-700 font-semibold'
                                 : 'text-text-secondary hover:bg-background-muted' }}"
-                    title="Dossiers à rappeler ou incomplets"
+                    title="Nouveaux recensements à soumettre par village"
                 >
                     <svg
-                        class="h-5 w-5 shrink-0 {{ $isRappel ? 'text-green-600' : 'text-amber-500' }}"
+                        class="h-5 w-5 shrink-0 {{ $isASoumettre ? 'text-green-600' : 'text-emerald-600' }}"
                         fill="none"
                         stroke="currentColor"
                         viewBox="0 0 24 24"
                     >
                         <path
+                            stroke-width="1.8"
                             stroke-linecap="round"
                             stroke-linejoin="round"
-                            stroke-width="1.8"
-                            d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                            d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"
                         />
                     </svg>
 
@@ -978,13 +961,14 @@
                         x-transition.opacity
                         class="whitespace-nowrap"
                     >
-                        À rappeler / Incomplets
+                        À soumettre
                     </span>
-                </a> --}}
+                </a>
 
-                @php $isRappel = request()->routeIs('agent.incomplets');
+                {{-- À RAPPELER / INCOMPLETS --}}
+                @php
+                    $isRappel = request()->routeIs('agent.incomplets');
                 @endphp
-
                 <a
                     href="{{ route('agent.incomplets') }}"
                     @click="sidebarOpen = false"
@@ -1010,7 +994,11 @@
                         />
                     </svg>
 
-                    <span x-show="!sidebarCollapsed" x-transition.opacity class="whitespace-nowrap">
+                    <span
+                        x-show="!sidebarCollapsed"
+                        x-transition.opacity
+                        class="whitespace-nowrap"
+                    >
                         À rappeler / Incomplets
                     </span>
                 </a>
@@ -1024,17 +1012,68 @@
         {{-- =================================================================
             SUPERVISEUR
         ================================================================== --}}
+      
         @if($user->isSuperviseur())
 
             <div class="mt-6">
 
-                <p
+                {{-- <p
                     x-show="!sidebarCollapsed"
                     class="mb-3 px-1 text-xs uppercase tracking-widest
                            text-text-muted whitespace-nowrap"
                 >
-                    Supervision
-                </p>
+                    Supervision & Validation
+                </p> --}}
+
+
+                {{-- VALIDATION DES RECENSEMENTS (SOUMIS PAR LES AGENTS) --}}
+                {{-- @php
+                    $recensementsEnAttente = \App\Models\Recensement::where('statut', 'soumis')->count();
+                @endphp
+                <a
+                    href="{{ route('superviseur.validations.index') }}"
+                    @click="sidebarOpen = false"
+                    :class="sidebarCollapsed ? 'lg:justify-center lg:px-0' : 'px-4'"
+                    class="mb-1 flex items-center justify-between rounded-md py-3
+                           transition-colors duration-150
+                           {{ request()->routeIs('superviseur.validations.*')
+                                ? 'bg-emerald-50 text-[#006a4f] font-semibold border-l-4 border-[#006a4f]'
+                                : 'text-text-secondary hover:bg-background-muted' }}"
+                    title="Validation des recensements"
+                >
+                    <div class="flex items-center gap-3">
+                        <svg
+                            class="h-5 w-5 shrink-0 text-[#006a4f]"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="1.8"
+                                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                            />
+                        </svg>
+
+                        <span
+                            x-show="!sidebarCollapsed"
+                            x-transition.opacity
+                            class="whitespace-nowrap"
+                        >
+                            Validations en attente
+                        </span>
+                    </div>
+
+                    @if($recensementsEnAttente > 0)
+                        <span
+                            x-show="!sidebarCollapsed"
+                            class="inline-flex items-center justify-center rounded-full bg-amber-500 px-2 py-0.5 text-xs font-bold text-white shadow-sm"
+                        >
+                            {{ $recensementsEnAttente }}
+                        </span>
+                    @endif
+                </a> --}}
 
 
                 {{-- MES ÉQUIPES --}}
@@ -1134,7 +1173,7 @@
 
 
                 {{-- CONSULTATION BESOIN INTRANTS (SUPERVISEUR) --}}
-                <a
+                {{-- <a
                     href="{{ route('superviseur.besoins.index') }}"
                     @click="sidebarOpen = false"
                     :class="sidebarCollapsed ? 'lg:justify-center lg:px-0' : 'px-4'"
@@ -1156,7 +1195,7 @@
                     >
                         Consultation Besoins
                     </span>
-                </a>
+                </a> --}}
 
 
                 {{-- SUIVI --}}
@@ -1206,12 +1245,12 @@
                 <a
                     href="{{ route('superviseur.controle-qualite.index') }}"
                     @click="sidebarOpen = false"
-                    :class="sidebarCollapsed ? 'lg:justify-center lg:px-0' : 'px-3'"
-                    class="flex items-center gap-3 rounded-lg py-2.5
-                           text-sm font-medium transition
+                    :class="sidebarCollapsed ? 'lg:justify-center lg:px-0' : 'px-4'"
+                    class="mb-1 flex items-center gap-3 rounded-md py-3
+                           transition-colors duration-150
                            {{ request()->routeIs('superviseur.controle-qualite.*')
-                                ? 'bg-[#006a4f] text-white'
-                                : 'text-gray-700 hover:bg-gray-100' }}"
+                                ? 'bg-green-50 text-green-700 font-semibold'
+                                : 'text-text-secondary hover:bg-background-muted' }}"
                     title="Contrôle qualité"
                 >
 
@@ -1238,6 +1277,7 @@
                     <span
                         x-show="!sidebarCollapsed"
                         x-transition.opacity
+                        class="whitespace-nowrap"
                     >
                         Contrôle qualité
                     </span>

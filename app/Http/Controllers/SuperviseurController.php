@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Affectation;
 use App\Models\CampagneRecensement;
 use App\Models\Equipe;
+use App\Models\Recensement;
 use App\Models\VisiteSupervision;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -13,11 +15,6 @@ use Illuminate\View\View;
 
 class SuperviseurController extends Controller
 {
-    /**
-     * ================================================================
-     * TABLEAU DE BORD SUPERVISEUR
-     * ================================================================
-     */
     public function dashboard(): View
     {
         $user = Auth::user();
@@ -31,23 +28,17 @@ class SuperviseurController extends Controller
             ->get();
 
         return view('superviseur.dashboard', [
-            'equipes'          => $equipes,
-            'nombreEquipes'    => $equipes->count(),
-            'nombreAgents'     => $equipes->sum(fn ($equipe) => $equipe->membres()->count()),
-            'nombreVillages'   => $affectations->pluck('village_id')->unique()->count(),
-            'affectations'     => $affectations,
+            'equipes'        => $equipes,
+            'nombreEquipes'  => $equipes->count(),
+            'nombreAgents'   => $equipes->sum(fn ($equipe) => $equipe->membres()->count()),
+            'nombreVillages' => $affectations->pluck('village_id')->unique()->count(),
+            'affectations'   => $affectations,
         ]);
     }
 
-    /**
-     * ================================================================
-     * MES ÉQUIPES
-     * ================================================================
-     */
     public function equipes(Request $request): View
     {
         $user = Auth::user();
-
         $search = trim($request->input('search', ''));
 
         $equipes = Equipe::query()
@@ -58,7 +49,6 @@ class SuperviseurController extends Controller
                 'affectations.campagne',
             ])
             ->where('superviseur_id', $user->id)
-
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('reference', 'like', "%{$search}%")
@@ -66,22 +56,13 @@ class SuperviseurController extends Controller
                       ->orWhere('nom', 'like', "%{$search}%");
                 });
             })
-
             ->orderBy('libelle')
             ->paginate(10)
             ->withQueryString();
 
-        return view(
-            'superviseur.equipes.index',
-            compact('equipes', 'search')
-        );
+        return view('superviseur.equipes.index', compact('equipes', 'search'));
     }
 
-    /**
-     * ================================================================
-     * DÉTAIL D'UNE ÉQUIPE
-     * ================================================================
-     */
     public function equipe(Equipe $equipe): View
     {
         $user = Auth::user();
@@ -99,21 +80,12 @@ class SuperviseurController extends Controller
             'affectations.village.canton.commune.prefecture',
         ]);
 
-        return view(
-            'superviseur.equipes.show',
-            compact('equipe')
-        );
+        return view('superviseur.equipes.show', compact('equipe'));
     }
 
-    /**
-     * ================================================================
-     * MES ZONES (Villages supervisés)
-     * ================================================================
-     */
     public function zones(Request $request): View
     {
         $user = Auth::user();
-
         $search = trim($request->input('search', ''));
 
         $affectations = Affectation::query()
@@ -126,28 +98,18 @@ class SuperviseurController extends Controller
             ->whereHas('equipe', function ($query) use ($user) {
                 $query->where('superviseur_id', $user->id);
             })
-
             ->when($search !== '', function ($query) use ($search) {
                 $query->whereHas('village', function ($village) use ($search) {
                     $village->where('nom', 'like', "%{$search}%");
                 });
             })
-
             ->orderBy('village_id')
             ->paginate(15)
             ->withQueryString();
 
-        return view(
-            'superviseur.zones.index',
-            compact('affectations', 'search')
-        );
+        return view('superviseur.zones.index', compact('affectations', 'search'));
     }
 
-    /**
-     * ================================================================
-     * DÉTAIL D'UNE ZONE
-     * ================================================================
-     */
     public function zone(Affectation $affectation): View
     {
         $user = Auth::user();
@@ -165,186 +127,156 @@ class SuperviseurController extends Controller
             'village.canton.commune.prefecture',
         ]);
 
-        return view(
-            'superviseur.zones.show',
-            compact('affectation')
-        );
+        return view('superviseur.zones.show', compact('affectation'));
     }
 
-    /**
-     * ================================================================
-     * SUIVI DU RECENSEMENT
-     * ================================================================
-     */
-  
-public function suivi(): View
-{
-    $user = Auth::user();
+    public function suivi(): View
+    {
+        $user = Auth::user();
+        $this->verifierRoleSuperviseur($user);
 
-    // 1. Sécurité Rôle Superviseur
-    $estSuperviseur = $user && (
-        (method_exists($user, 'isSuperviseur') && $user->isSuperviseur())
-        || in_array(strtolower((string) ($user->role ?? '')), ['superviseur'], true)
-    );
+        $campagneActive = CampagneRecensement::query()
+            ->where('statut', 'active')
+            ->first();
 
-    abort_unless($estSuperviseur, 403, 'Cette page est réservée aux superviseurs.');
-
-    // 2. Récupération de la Campagne Active
-    $campagneActive = CampagneRecensement::query()
-        ->where('statut', 'active')
-        ->first();
-
-    // 3. Équipes sous la responsabilité du superviseur
-    $equipes = Equipe::query()
-        ->where('superviseur_id', $user->id)
-        ->with(['membres'])
-        ->get();
-
-    // Cas où aucune campagne n'est active ou le superviseur n'a pas d'équipe
-    if (! $campagneActive || $equipes->isEmpty()) {
-        return view('superviseur.suivi.index', [
-            'campagneActive' => $campagneActive,
-            'stats'          => [
-                'agents'           => $equipes->sum(fn ($e) => $e->membres->count()),
-                'villages'         => 0,
-                'villages_actifs'  => 0,
-                'maisons'          => 0,
-                'exploitants'      => 0,
-                'maisons_visitees' => 0,
-            ],
-            'lignesSuivi'    => collect(),
-        ]);
-    }
-
-    // 4. Affectations actives de la campagne en cours pour ces équipes
-    $affectations = Affectation::query()
-        ->where('campagne_id', $campagneActive->getKey())
-        ->where('statut', 'active')
-        ->whereIn('equipe_id', $equipes->pluck('idEquipe'))
-        ->with(['equipe', 'village.canton.commune.prefecture'])
-        ->get()
-        ->groupBy('equipe_id');
-
-    $villageIds = $affectations->flatten(1)
-        ->pluck('village_id')
-        ->filter()
-        ->map(fn ($id) => (int) $id)
-        ->unique()
-        ->values();
-
-    $agentIds = $equipes
-        ->flatMap(fn ($e) => $e->membres->pluck('id'))
-        ->filter()
-        ->unique()
-        ->values();
-
-    // 5. Recensements réels réalisés durant la campagne active
-    $recensements = DB::table('recensements')
-        ->join('maisons', 'recensements.maison_id', '=', 'maisons.idMaison')
-        ->where('recensements.campagne_id', $campagneActive->getKey())
-        ->whereIn('recensements.agent_id', $agentIds)
-        ->when($villageIds->isNotEmpty(), fn ($q) => $q->whereIn('maisons.village_id', $villageIds))
-        ->select([
-            'recensements.idRecensement',
-            'recensements.agent_id',
-            'recensements.maison_id',
-            'maisons.village_id',
-            'recensements.created_at',
-        ])
-        ->get();
-
-    $recensementIds = $recensements->pluck('idRecensement')->unique()->values();
-
-    // Exploitants rattachés aux ménages des recensements de la campagne
-    $exploitantsParRecensement = $recensementIds->isEmpty()
-        ? collect()
-        : DB::table('exploitants')
-            ->join('menages', 'exploitants.menage_id', '=', 'menages.idMenage')
-            ->whereIn('menages.recensement_id', $recensementIds)
-            ->select('menages.recensement_id', DB::raw('COUNT(*) as total'))
-            ->groupBy('menages.recensement_id')
-            ->pluck('total', 'recensement_id');
-
-    // 6. Visites de supervision effectuées par le superviseur
-    $visites = $villageIds->isEmpty()
-        ? collect()
-        : VisiteSupervision::query()
+        $equipes = Equipe::query()
             ->where('superviseur_id', $user->id)
-            ->where('campagne_id', $campagneActive->getKey())
-            ->whereIn('village_id', $villageIds)
-            ->whereNotNull('maison_id')
-            ->orderByDesc('date_visite')
+            ->with(['membres'])
             ->get();
 
-    $visitesParVillage = $visites->groupBy('village_id');
-    $recensementsParAgent = $recensements->groupBy('agent_id');
-
-    $villagesAvecSaisie = $recensements->pluck('village_id')->filter()->map(fn ($id) => (int) $id);
-    $villagesAvecVisite = $visites->pluck('village_id')->filter()->map(fn ($id) => (int) $id);
-    $villagesActifsCount = $villagesAvecSaisie->merge($villagesAvecVisite)->unique()->count();
-
-    // 7. Construction des lignes du tableau de suivi par membre d'équipe
-    $lignesSuivi = collect();
-
-    foreach ($equipes as $equipe) {
-        $villagesEquipe = ($affectations->get($equipe->idEquipe) ?? collect())
-            ->pluck('village')
-            ->filter()
-            ->unique('idVillage')
-            ->values();
-
-        $villagePrincipal = $villagesEquipe->first();
-        $villageIdPrincipal = $villagePrincipal?->idVillage;
-
-        foreach ($equipe->membres as $agent) {
-            $recAgent = $recensementsParAgent->get($agent->id, collect());
-
-            $maisonsRecensees = $recAgent->pluck('maison_id')->filter()->unique()->count();
-            $exploitantsRecenses = (int) $recAgent->sum(
-                fn ($r) => (int) ($exploitantsParRecensement[$r->idRecensement] ?? 0)
-            );
-
-            $derniereActivite = $recAgent->max('created_at');
-            $visitesZone = $villageIdPrincipal
-                ? ($visitesParVillage->get($villageIdPrincipal) ?? collect())
-                : collect();
-
-            $lignesSuivi->push((object) [
-                'agent_nom'            => $agent->name,
-                'equipe_libelle'       => $equipe->libelle ?? $equipe->nom ?? 'Équipe',
-                'villages'             => $villagesEquipe,
-                'village_principal'    => $villagePrincipal,
-                'maisons_recensees'    => $maisonsRecensees,
-                'exploitants_recenses' => $exploitantsRecenses,
-                'derniere_activite'    => $derniereActivite,
-                'maisons_visitees'     => $visitesZone->pluck('maison_id')->filter()->unique()->count(),
-                'derniere_visite'      => $visitesZone->first(),
+        if (! $campagneActive || $equipes->isEmpty()) {
+            return view('superviseur.suivi.index', [
+                'campagneActive' => $campagneActive,
+                'stats'          => [
+                    'agents'           => $equipes->sum(fn ($e) => $e->membres->count()),
+                    'villages'         => 0,
+                    'villages_actifs'  => 0,
+                    'maisons'          => 0,
+                    'exploitants'      => 0,
+                    'maisons_visitees' => 0,
+                ],
+                'lignesSuivi'    => collect(),
             ]);
         }
+
+        $affectations = Affectation::query()
+            ->where('campagne_id', $campagneActive->getKey())
+            ->where('statut', 'active')
+            ->whereIn('equipe_id', $equipes->pluck('idEquipe'))
+            ->with(['equipe', 'village.canton.commune.prefecture'])
+            ->get()
+            ->groupBy('equipe_id');
+
+        $villageIds = $affectations->flatten(1)
+            ->pluck('village_id')
+            ->filter()
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values();
+
+        $agentIds = $equipes
+            ->flatMap(fn ($e) => $e->membres->pluck('id'))
+            ->filter()
+            ->unique()
+            ->values();
+
+        $recensements = DB::table('recensements')
+            ->join('maisons', 'recensements.maison_id', '=', 'maisons.idMaison')
+            ->where('recensements.campagne_id', $campagneActive->getKey())
+            ->whereIn('recensements.agent_id', $agentIds)
+            ->when($villageIds->isNotEmpty(), fn ($q) => $q->whereIn('maisons.village_id', $villageIds))
+            ->select([
+                'recensements.idRecensement',
+                'recensements.agent_id',
+                'recensements.maison_id',
+                'maisons.village_id',
+                'recensements.created_at',
+            ])
+            ->get();
+
+        $recensementIds = $recensements->pluck('idRecensement')->unique()->values();
+
+        $exploitantsParRecensement = $recensementIds->isEmpty()
+            ? collect()
+            : DB::table('exploitants')
+                ->join('menages', 'exploitants.menage_id', '=', 'menages.idMenage')
+                ->whereIn('menages.recensement_id', $recensementIds)
+                ->select('menages.recensement_id', DB::raw('COUNT(*) as total'))
+                ->groupBy('menages.recensement_id')
+                ->pluck('total', 'recensement_id');
+
+        $visites = $villageIds->isEmpty()
+            ? collect()
+            : VisiteSupervision::query()
+                ->where('superviseur_id', $user->id)
+                ->where('campagne_id', $campagneActive->getKey())
+                ->whereIn('village_id', $villageIds)
+                ->whereNotNull('maison_id')
+                ->orderByDesc('date_visite')
+                ->get();
+
+        $visitesParVillage = $visites->groupBy('village_id');
+        $recensementsParAgent = $recensements->groupBy('agent_id');
+
+        $villagesAvecSaisie = $recensements->pluck('village_id')->filter()->map(fn ($id) => (int) $id);
+        $villagesAvecVisite = $visites->pluck('village_id')->filter()->map(fn ($id) => (int) $id);
+        $villagesActifsCount = $villagesAvecSaisie->merge($villagesAvecVisite)->unique()->count();
+
+        $lignesSuivi = collect();
+
+        foreach ($equipes as $equipe) {
+            $villagesEquipe = ($affectations->get($equipe->idEquipe) ?? collect())
+                ->pluck('village')
+                ->filter()
+                ->unique('idVillage')
+                ->values();
+
+            $villagePrincipal = $villagesEquipe->first();
+            $villageIdPrincipal = $villagePrincipal?->idVillage;
+
+            foreach ($equipe->membres as $agent) {
+                $recAgent = $recensementsParAgent->get($agent->id, collect());
+
+                $maisonsRecensees = $recAgent->pluck('maison_id')->filter()->unique()->count();
+                $exploitantsRecenses = (int) $recAgent->sum(
+                    fn ($r) => (int) ($exploitantsParRecensement[$r->idRecensement] ?? 0)
+                );
+
+                $derniereActivite = $recAgent->max('created_at');
+                $visitesZone = $villageIdPrincipal
+                    ? ($visitesParVillage->get($villageIdPrincipal) ?? collect())
+                    : collect();
+
+                $lignesSuivi->push((object) [
+                    'agent_nom'            => $agent->name,
+                    'equipe_libelle'       => $equipe->libelle ?? $equipe->nom ?? 'Équipe',
+                    'villages'             => $villagesEquipe,
+                    'village_principal'    => $villagePrincipal,
+                    'maisons_recensees'    => $maisonsRecensees,
+                    'exploitants_recenses' => $exploitantsRecenses,
+                    'derniere_activite'    => $derniereActivite,
+                    'maisons_visitees'     => $visitesZone->pluck('maison_id')->filter()->unique()->count(),
+                    'derniere_visite'      => $visitesZone->first(),
+                ]);
+            }
+        }
+
+        $stats = [
+            'agents'           => $lignesSuivi->count(),
+            'villages'         => $villageIds->count(),
+            'villages_actifs'  => $villagesActifsCount,
+            'maisons'          => (int) $lignesSuivi->sum('maisons_recensees'),
+            'exploitants'      => (int) $lignesSuivi->sum('exploitants_recenses'),
+            'maisons_visitees' => $visites->pluck('maison_id')->filter()->unique()->count(),
+        ];
+
+        return view('superviseur.suivi.index', compact(
+            'campagneActive',
+            'stats',
+            'lignesSuivi'
+        ));
     }
 
-    // 8. Statistiques globales réelles
-    $stats = [
-        'agents'           => $lignesSuivi->count(),
-        'villages'         => $villageIds->count(),
-        'villages_actifs'  => $villagesActifsCount,
-        'maisons'          => (int) $lignesSuivi->sum('maisons_recensees'),
-        'exploitants'      => (int) $lignesSuivi->sum('exploitants_recenses'),
-        'maisons_visitees' => $visites->pluck('maison_id')->filter()->unique()->count(),
-    ];
-
-    return view('superviseur.suivi.index', compact(
-        'campagneActive',
-        'stats',
-        'lignesSuivi'
-    ));
-}
-
-    /**
-     * ================================================================
-     * MAISONS D'UN VILLAGE (pour marquer les visites)
-     * ================================================================
-     */
     public function maisons(string $villageId): View
     {
         $user = Auth::user();
@@ -370,7 +302,6 @@ public function suivi(): View
             ->orderBy('numeroMaison')
             ->get();
 
-        // Chefs de ménage réels, via recensements -> menages
         $menages = DB::table('menages')
             ->join('recensements', 'menages.recensement_id', '=', 'recensements.idRecensement')
             ->whereIn('recensements.maison_id', $maisons->pluck('idMaison'))
@@ -397,11 +328,6 @@ public function suivi(): View
         );
     }
 
-    /**
-     * ================================================================
-     * ENREGISTRER UNE VISITE (marque sur une maison)
-     * ================================================================
-     */
     public function enregistrerVisite(Request $request)
     {
         $user = Auth::user();
@@ -412,7 +338,7 @@ public function suivi(): View
 
         if (! $campagne) {
             return back()->withErrors([
-                'campagne' => "La campagne est clôturée : impossible d'enregistrer une visite.",
+                'campagne' => "La campagne est clôturée : impossible d'enregistrer une visite (consultation uniquement).",
             ]);
         }
 
@@ -445,24 +371,10 @@ public function suivi(): View
         return back()->with('success', 'Visite enregistrée.');
     }
 
-    /**
-     * ================================================================
-     * CONTRÔLE QUALITÉ
-     * ================================================================
-     */
-    public function controleQualite(): View
+    public function controleQualite(Request $request): View
     {
         $user = Auth::user();
-
-        abort_unless(
-            $user && (
-                method_exists($user, 'isSuperviseur')
-                    ? $user->isSuperviseur()
-                    : $user->role?->nom === 'Superviseur'
-            ),
-            403,
-            'Cette page est réservée aux superviseurs.'
-        );
+        $this->verifierRoleSuperviseur($user);
 
         $campagneActive = CampagneRecensement::query()
             ->where('statut', 'active')
@@ -470,39 +382,211 @@ public function suivi(): View
 
         $affectations = Affectation::query()
             ->where('statut', 'active')
+            ->when($campagneActive, fn ($q) => $q->where('campagne_id', $campagneActive->getKey()))
             ->whereHas('equipe', function ($query) use ($user) {
                 $query->where('superviseur_id', $user->id);
             })
             ->with([
                 'equipe.membres',
-                'village',
+                'village.canton',
                 'campagne',
             ])
             ->get();
 
+        $villages = $affectations
+            ->pluck('village')
+            ->filter()
+            ->unique('idVillage')
+            ->values();
+
+        $villageIdParam = $request->input('village_id');
+        $villageSelectionne = $villageIdParam
+            ? $villages->firstWhere('idVillage', (int) $villageIdParam)
+            : $villages->first();
+
+        $recensementsVillage = collect();
         $stats = [
             'questionnaires' => 0,
-            'incomplets'     => 0,
-            'incoherences'   => 0,
+            'a_controler'    => 0,
             'corrections'    => 0,
-            'verifications'  => 0,
+            'valides'        => 0,
+            'envoyes'        => 0,
         ];
+
+        if ($campagneActive && $villages->isNotEmpty()) {
+            $villageIds = $villages->pluck('idVillage')->map(fn ($id) => (int) $id)->values();
+
+            $baseQuery = Recensement::query()
+                ->where('campagne_id', $campagneActive->getKey())
+                ->whereHas('maison', fn ($q) => $q->whereIn('village_id', $villageIds));
+
+            $parStatut = (clone $baseQuery)
+                ->selectRaw('statut, COUNT(*) as total')
+                ->groupBy('statut')
+                ->pluck('total', 'statut');
+
+            $stats = [
+                'questionnaires' => (int) $parStatut->sum(),
+                'a_controler'    => (int) (($parStatut['pret_a_soumettre'] ?? 0) + ($parStatut['termine'] ?? 0)),
+                'corrections'    => (int) ($parStatut['a_corriger'] ?? 0),
+                'valides'        => (int) ($parStatut['valide'] ?? 0),
+                'envoyes'        => (int) ($parStatut['envoye'] ?? 0),
+            ];
+
+            if ($villageSelectionne) {
+                $recensementsVillage = Recensement::query()
+                    ->where('campagne_id', $campagneActive->getKey())
+                    ->whereHas('maison', fn ($q) => $q->where('village_id', $villageSelectionne->idVillage))
+                    ->with([
+                        'maison',
+                        'agent',
+                        'menages.exploitants.exploitation.parcelles',                    ])
+                    ->latest('idRecensement')
+                    ->get();
+            }
+        }
 
         return view(
             'superviseur.controle-qualite.index',
             compact(
                 'campagneActive',
                 'affectations',
+                'villages',
+                'villageSelectionne',
+                'recensementsVillage',
                 'stats'
             )
         );
     }
 
-    /**
-     * ================================================================
-     * OUTIL : villages des équipes d'un superviseur
-     * ================================================================
-     */
+    public function validerRecensement(Recensement $recensement): RedirectResponse
+    {
+        $user = Auth::user();
+        $this->verifierRoleSuperviseur($user);
+        $this->verifierAccesRecensementSuperviseur($recensement, $user->id);
+
+        $recensement->loadMissing('campagne');
+        if ($recensement->campagne && $recensement->campagne->statut !== 'active') {
+            return back()->withErrors([
+                'campagne' => 'La campagne est clôturée : seules les consultations sont autorisées.',
+            ]);
+        }
+
+        abort_if($recensement->statut === 'envoye', 403, 'Cette fiche a déjà été transmise.');
+
+        $recensement->update([
+            'statut'                   => 'valide',
+            'motifRejet'               => null,
+            'dateValidation'           => now(),
+            'dateDerniereModification' => now(),
+        ]);
+
+        $villageId = $recensement->maison?->village_id;
+
+        return redirect()
+            ->route('superviseur.controle-qualite.index', array_filter(['village_id' => $villageId]))
+            ->with('success', 'La fiche de recensement a été validée.');
+    }
+
+    public function renvoyerCorrection(Request $request, Recensement $recensement): RedirectResponse
+    {
+        $user = Auth::user();
+        $this->verifierRoleSuperviseur($user);
+        $this->verifierAccesRecensementSuperviseur($recensement, $user->id);
+
+        $recensement->loadMissing('campagne');
+        if ($recensement->campagne && $recensement->campagne->statut !== 'active') {
+            return back()->withErrors([
+                'campagne' => 'La campagne est clôturée : seules les consultations sont autorisées.',
+            ]);
+        }
+
+        abort_if($recensement->statut === 'envoye', 403, 'Cette fiche a déjà été transmise.');
+
+        $data = $request->validate([
+            'motifRejet' => 'required|string|max:1000',
+        ]);
+
+        $recensement->update([
+            'statut'                   => 'a_corriger',
+            'motifRejet'               => trim($data['motifRejet']),
+            'dateDerniereModification' => now(),
+        ]);
+
+        $villageId = $recensement->maison?->village_id;
+
+        return redirect()
+            ->route('superviseur.controle-qualite.index', array_filter(['village_id' => $villageId]))
+            ->with('success', 'La fiche a été renvoyée à l’agent pour correction.');
+    }
+
+    public function envoyerFiches(Request $request): RedirectResponse
+    {
+        $user = Auth::user();
+        $this->verifierRoleSuperviseur($user);
+
+        $data = $request->validate([
+            'recensement_ids'   => 'required|array|min:1',
+            'recensement_ids.*' => 'integer|exists:recensements,idRecensement',
+        ], [
+            'recensement_ids.required' => 'Veuillez sélectionner au moins une fiche validée à transmettre.',
+        ]);
+
+        $villageIds = $this->villageIdsDuSuperviseur($user->id);
+
+        $fichesValidees = Recensement::query()
+            ->with('campagne')
+            ->whereIn('idRecensement', $data['recensement_ids'])
+            ->where('statut', 'valide')
+            ->whereHas('maison', fn ($q) => $q->whereIn('village_id', $villageIds))
+            ->get()
+            ->filter(fn (Recensement $fiche) => ! $fiche->campagne || $fiche->campagne->statut === 'active');
+
+        if ($fichesValidees->isEmpty()) {
+            return back()->withErrors([
+                'recensement_ids' => 'Aucune fiche validée éligible n’a été trouvée (ou la campagne est clôturée).',
+            ]);
+        }
+
+        foreach ($fichesValidees as $fiche) {
+            $fiche->update([
+                'statut'                   => 'envoye',
+                'envoye_par_id'            => $user->id,
+                'dateEnvoi'                => now(),
+                'dateDerniereModification' => now(),
+            ]);
+        }
+
+        $villageId = $fichesValidees->first()?->maison?->village_id;
+
+        return redirect()
+            ->route('superviseur.controle-qualite.index', array_filter(['village_id' => $villageId]))
+            ->with('success', $fichesValidees->count() . ' fiche(s) validée(s) transmise(s) avec succès.');
+    }
+
+    private function verifierRoleSuperviseur($user): void
+    {
+        $estSuperviseur = $user && (
+            (method_exists($user, 'isSuperviseur') && $user->isSuperviseur())
+            || in_array(strtolower((string) ($user->role ?? '')), ['superviseur'], true)
+            || ($user->role?->nom === 'Superviseur')
+        );
+
+        abort_unless($estSuperviseur, 403, 'Cette page est réservée aux superviseurs.');
+    }
+
+    private function verifierAccesRecensementSuperviseur(Recensement $recensement, int $superviseurId): void
+    {
+        $recensement->loadMissing('maison');
+        $villageId = $recensement->maison?->village_id;
+
+        abort_unless(
+            $villageId && $this->villageIdsDuSuperviseur($superviseurId)->contains((int) $villageId),
+            403,
+            'Cette fiche ne relève pas de vos zones de supervision.'
+        );
+    }
+
     private function villageIdsDuSuperviseur($superviseurId)
     {
         return Affectation::query()
@@ -514,5 +598,42 @@ public function suivi(): View
             ->map(fn ($id) => (int) $id)
             ->unique()
             ->values();
+    }
+
+
+
+        public function validations(Request $request): View
+    {
+        $user = Auth::user();
+        $this->verifierRoleSuperviseur($user);
+
+        $campagneActive = CampagneRecensement::query()
+            ->where('statut', 'active')
+            ->first();
+
+        $villageIds = $this->villageIdsDuSuperviseur($user->id);
+
+        $recensements = Recensement::query()
+            ->when($campagneActive, fn ($q) => $q->where('campagne_id', $campagneActive->getKey()))
+            ->whereIn('statut', ['soumis', 'pret_a_soumettre', 'termine', 'valide', 'a_corriger', 'envoye'])
+            ->whereHas('maison', fn ($q) => $q->whereIn('village_id', $villageIds))
+            ->with(['maison.village', 'campagne', 'agent'])
+            ->latest('dateDerniereModification')
+            ->get();
+
+        return view('superviseur.controle-qualite.index', [
+            'campagneActive'     => $campagneActive,
+            'recensements'       => $recensements,
+            'villages'           => collect(),
+            'villageSelectionne' => null,
+            'recensementsVillage'=> collect(),
+            'stats'              => [
+                'questionnaires' => $recensements->count(),
+                'a_controler'    => $recensements->whereIn('statut', ['soumis', 'pret_a_soumettre', 'termine'])->count(),
+                'corrections'    => $recensements->where('statut', 'a_corriger')->count(),
+                'valides'        => $recensements->where('statut', 'valide')->count(),
+                'envoyes'        => $recensements->where('statut', 'envoye')->count(),
+            ],
+        ]);
     }
 }

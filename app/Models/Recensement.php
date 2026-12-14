@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Recensement extends Model
 {
@@ -22,6 +23,9 @@ class Recensement extends Model
         'dateTerminaison',
         'validateur_id',
         'dateValidation',
+        'motifRejet',
+        'envoye_par_id',
+        'dateEnvoi',
         'observations',
     ];
 
@@ -30,6 +34,7 @@ class Recensement extends Model
         'dateDerniereModification' => 'datetime',
         'dateTerminaison' => 'datetime',
         'dateValidation' => 'datetime',
+        'dateEnvoi' => 'datetime',
     ];
 
     /*
@@ -95,10 +100,6 @@ class Recensement extends Model
     |--------------------------------------------------------------------------
     | Ménages du recensement
     |--------------------------------------------------------------------------
-    |
-    | IMPORTANT :
-    | Le ménage appartient au recensement et non directement à la maison.
-    |
     */
 
     public function menages(): HasMany
@@ -122,5 +123,46 @@ class Recensement extends Model
             User::class,
             'validateur_id'
         );
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Utilisateur ayant effectué l'envoi / transmission
+    |--------------------------------------------------------------------------
+    */
+
+    public function expediteur(): BelongsTo
+    {
+        return $this->belongsTo(
+            User::class,
+            'envoye_par_id'
+        );
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Contrôle qualité rattaché
+    |--------------------------------------------------------------------------
+    */
+
+    public function controleQualite(): HasOne
+    {
+        return $this->hasOne(
+            ControleQualite::class,
+            'recensement_id',
+            'idRecensement'
+        );
+    }
+
+
+        public function estModifiable(): bool
+    {
+        $campagne = $this->relationLoaded('campagne') ? $this->campagne : $this->campagne()->first();
+
+        if ($campagne && isset($campagne->statut) && $campagne->statut !== 'active') {
+            return false;
+        }
+
+        return ! in_array($this->statut, ['valide', 'envoye'], true);
     }
 }

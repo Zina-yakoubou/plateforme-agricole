@@ -8,26 +8,27 @@
 @php
     $maison     = $recensement->maison;
     $menages    = $recensement->menages ?? collect();
-    $cloture    = in_array($recensement->statut, ['termine', 'valide'], true);
+    $aCorriger  = $recensement->statut === 'a_corriger';
+    $cloture    = in_array($recensement->statut, ['termine', 'valide', 'envoye'], true);
 
     $statuts = [
         'brouillon'  => ['Brouillon',  'bg-slate-100 text-slate-600',    'bg-slate-400'],
         'en_attente' => ['En attente', 'bg-amber-50 text-amber-700',     'bg-amber-500'],
         'en_cours'   => ['En cours',   'bg-blue-50 text-blue-700',       'bg-blue-500'],
+        'a_corriger' => ['À corriger', 'bg-red-50 text-red-700',         'bg-red-500'],
         'termine'    => ['Terminé',    'bg-green-50 text-green-700',     'bg-green-500'],
         'valide'     => ['Validé',     'bg-emerald-50 text-emerald-700', 'bg-emerald-500'],
+        'envoye'     => ['Transmis',   'bg-indigo-50 text-indigo-700',   'bg-indigo-500'],
     ];
     $s = $statuts[$recensement->statut] ?? [
         ucfirst(str_replace('_', ' ', (string) $recensement->statut)), 'bg-slate-100 text-slate-600', 'bg-slate-400',
     ];
 
-    // Bouton principal : vert plein
     $boutonVert = 'inline-flex items-center justify-center gap-2 rounded-lg bg-[#006a4f] px-5 py-2.5 text-sm
                    font-semibold text-white shadow-sm transition hover:bg-[#156c52]
                    focus:outline-none focus:ring-2 focus:ring-[#006a4f]/30
                    disabled:cursor-not-allowed disabled:opacity-50';
 
-    // Bouton secondaire : contour vert
     $boutonContour = 'inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#006a4f]/30
                       bg-[#e5f2ee] px-3.5 py-2 text-xs font-semibold text-[#006a4f] transition
                       hover:bg-[#006a4f] hover:text-white';
@@ -36,14 +37,14 @@
 <div class="w-full space-y-5">
 
     {{-- Messages --}}
-    {{-- @if(session('success'))
+    @if(session('success'))
         <div class="flex items-start gap-3 rounded-lg border border-[#b7dfd2] bg-[#e5f2ee] px-4 py-3 text-sm text-[#006a4f]">
             <svg class="mt-0.5 h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
             </svg>
             <span>{{ session('success') }}</span>
-        </div>co
-    @endif --}}
+        </div>
+    @endif
 
     @if(session('info'))
         <div class="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-700">
@@ -63,13 +64,34 @@
         </div>
     @endif
 
-    {{-- Bandeau recensement clôturé --}}
+    {{-- Motif de rejet lorsqu'une fiche est renvoyée à corriger --}}
+    @if($aCorriger)
+        <div class="flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3.5 text-sm text-red-800">
+            <svg class="mt-0.5 h-5 w-5 shrink-0 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+            </svg>
+            <div>
+                <p class="font-semibold text-red-900">Fiche renvoyée à corriger par le superviseur</p>
+                <p class="mt-0.5 text-xs text-red-700">
+                    Motif : <span class="font-medium">{{ $recensement->motifRejet ?: 'Veuillez vérifier et corriger les informations saisies.' }}</span>
+                </p>
+            </div>
+        </div>
+    @endif
+
+    {{-- Bandeau consultation seule lorsque la fiche est soumise / validée / transmise --}}
     @if($cloture)
         <div class="flex items-center gap-3 rounded-lg border border-[#b7dfd2] bg-[#e5f2ee] px-4 py-3 text-sm font-medium text-[#006a4f]">
             <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
             </svg>
-            Recensement clôturé : consultation en lecture seule.
+            @if($recensement->statut === 'envoye')
+                Fiche transmise : consultation en lecture seule.
+            @elseif($recensement->statut === 'valide')
+                Fiche validée par le superviseur : consultation en lecture seule.
+            @else
+                Fiche soumise au superviseur : consultation en lecture seule.
+            @endif
         </div>
     @endif
 
@@ -190,22 +212,24 @@
         @endforelse
     </div>
 
-    {{-- Clôture --}}
+    {{-- Soumission au superviseur une fois toute la maison identifiée --}}
     <div class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white px-6 py-4 shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
         <p class="text-sm text-gray-500">
             @if($cloture)
-                Ce recensement est clôturé : il n'est plus modifiable.
+                Ce recensement est {{ $recensement->statut === 'envoye' ? 'transmis' : ($recensement->statut === 'valide' ? 'validé' : 'soumis') }} : consultation en lecture seule.
             @elseif($menages->isEmpty())
-                Ajoutez au moins un ménage pour pouvoir clôturer ce recensement.
+                Ajoutez au moins un ménage pour pouvoir soumettre cette maison au superviseur.
+            @elseif($aCorriger)
+                Corrigez les points signalés par le superviseur, puis re-soumettez la fiche.
             @else
-                Une fois tous les ménages et parcelles saisis, vous pouvez clôturer ce recensement.
+                Lorsque toute la maison est identifiée (ménages, exploitants et parcelles), soumettez-la au superviseur.
             @endif
         </p>
 
         @unless($cloture)
             <form method="POST"
-                  action="{{ route('agent.recensements.cloturer', $recensement) }}"
-                  onsubmit="if (!confirm('Clôturer ce recensement ? Il ne pourra plus être modifié.')) return false; this.querySelector('button').disabled = true;">
+                  action="{{ $aCorriger ? route('agent.recensements.resoumettre', $recensement) : route('agent.recensements.cloturer', $recensement) }}"
+                  onsubmit="if (!confirm('{{ $aCorriger ? 'Re-soumettre cette fiche corrigée au superviseur ?' : 'Soumettre ce recensement au superviseur ?' }}')) return false; this.querySelector('button').disabled = true;">
                 @csrf
                 <button type="submit"
                         @disabled($menages->isEmpty())
@@ -213,7 +237,7 @@
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
                     </svg>
-                    Clôturer le recensement
+                    {{ $aCorriger ? 'Re-soumettre au superviseur' : 'Soumettre au superviseur' }}
                 </button>
             </form>
         @endunless

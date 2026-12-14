@@ -13,7 +13,7 @@ class ParametreController extends Controller
 {
     public function index(): View
     {
-        abort_unless(Auth::user()?->isAdmin(), 403);
+        abort_unless((bool) Auth::user()?->is_admin, 403);
 
         $groupes = config('parametres.groupes');
         $valeurs = [];
@@ -29,7 +29,7 @@ class ParametreController extends Controller
 
     public function update(Request $request): RedirectResponse
     {
-        abort_unless(Auth::user()?->isAdmin(), 403);
+        abort_unless((bool) Auth::user()?->is_admin, 403);
 
         $groupes = config('parametres.groupes');
         $regles  = [];

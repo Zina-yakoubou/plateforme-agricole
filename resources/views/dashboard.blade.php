@@ -13,7 +13,7 @@
 
             <div>
                 <p class="text-sm font-medium text-[#006a4f]">
-                    SIRA-Mô
+                    SIRA
                 </p>
 
                 <h1 class="mt-1 text-2xl font-bold text-gray-900">

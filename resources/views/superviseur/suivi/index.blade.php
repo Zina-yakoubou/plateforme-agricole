@@ -21,11 +21,11 @@
                 <h2 class="mt-1 text-2xl font-bold">
                     {{ $campagne?->libelle ?? 'Aucune campagne active' }}
                 </h2>
-                @if($campagne)
+                {{-- @if($campagne)
                     <p class="mt-1 text-sm text-emerald-100">
                         Périmètre : activités de vos équipes sur les villages affectés pour cette campagne.
                     </p>
-                @endif
+                @endif --}}
             </div>
 
             <span class="rounded-full bg-white/20 px-4 py-2 text-sm font-semibold">
@@ -46,7 +46,7 @@
         {{-- ===========================================================
             INDICATEURS TERRAIN RÉELS
         ============================================================ --}}
-        <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {{-- <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
                 <p class="text-sm font-medium text-slate-500">Membres d'équipes</p>
                 <h3 class="mt-2 text-3xl font-bold text-emerald-700">{{ $stats['agents'] }}</h3>
@@ -72,7 +72,7 @@
                 <h3 class="mt-2 text-3xl font-bold text-purple-700">{{ $stats['exploitants'] }}</h3>
                 <p class="mt-1 text-xs text-slate-400">Enregistrés sur la campagne active</p>
             </div>
-        </div>
+        </div> --}}
 
         {{-- ===========================================================
             TABLEAU DE SUIVI DES AGENTS
@@ -80,9 +80,9 @@
         <div class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
             <div class="border-b border-slate-200 px-6 py-4">
                 <h3 class="text-lg font-semibold text-slate-800">Activité des membres de vos équipes</h3>
-                <p class="text-sm text-slate-500">
+                {{-- <p class="text-sm text-slate-500">
                     Volume de saisie, date de dernière activité et visites de supervision effectuées.
-                </p>
+                </p> --}}
             </div>
 
             @if($lignesSuivi->count())

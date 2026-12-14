@@ -1,8 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'À rappeler / Incomplets')
-@section('page-title', 'À rappeler / Incomplets')
-@section('page-subtitle', 'Villages que vous avez commencés mais pas terminés')
+{{-- @section('title', 'À rappeler / Incomplets') --}}
+{{-- +{{-- @section('page-subtitle', 'Villages que vous avez commencés mais pas terminés') --}}
 
 @section('content')
 <div class="w-full">
@@ -74,13 +73,13 @@
                 {{-- Village --}}
                 <div class="lg:w-1/4">
                     <h3 class="font-semibold text-text-primary">Village de {{ $v->village->nom }}</h3>
-                    <p class="text-xs text-text-secondary">
+                    {{-- <p class="text-xs text-text-secondary">
                         {{ $v->campagne->codeCampagne }}
-                    </p>
-                    <p class="text-xs text-text-secondary">
+                    </p> --}}
+                    {{-- <p class="text-xs text-text-secondary">
                         Dernière activité le
                         {{ \Carbon\Carbon::parse($v->activite)->format('d/m/Y à H:i') }}
-                    </p>
+                    </p> --}}
                 </div>
 
                 {{-- Progression --}}

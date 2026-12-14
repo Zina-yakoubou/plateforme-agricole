@@ -21,7 +21,7 @@ class CantonController extends Controller
         $user = Auth::user();
 
         $cantons = Canton::with('commune')
-            ->when($user->isDpa(), function ($query) use ($user) {
+            ->when($this->isDpa($user), function ($query) use ($user) {
 
                 $query->whereHas('commune', function ($q) use ($user) {
 
@@ -62,7 +62,7 @@ class CantonController extends Controller
         */
 
         $communes = Commune::when(
-            $user->isDpa(),
+            $this->isDpa($user),
             function ($query) use ($user) {
 
                 $query->where(
@@ -90,7 +90,7 @@ class CantonController extends Controller
      */
     public function create(Request $request)
     {
-        $user = auth()->user();
+        $user = Auth::user();
 
         $commune = null;
 
@@ -114,7 +114,7 @@ class CantonController extends Controller
             */
 
             if (
-                $user->isDpa() &&
+                $this->isDpa($user) &&
                 $commune->prefecture_id !== $user->prefecture_id
             ) {
 
@@ -132,7 +132,7 @@ class CantonController extends Controller
         */
 
         $communes = Commune::when(
-            $user->isDpa(),
+            $this->isDpa($user),
             function ($query) use ($user) {
 
                 $query->where(
@@ -161,7 +161,7 @@ class CantonController extends Controller
      */
     public function store(StoreCantonRequest $request)
     {
-        $user = auth()->user();
+        $user = Auth::user();
 
         $data = $request->validated();
 
@@ -175,7 +175,7 @@ class CantonController extends Controller
         |
         */
 
-        if ($user->isDpa()) {
+        if ($this->isDpa($user)) {
 
             $commune = Commune::findOrFail(
                 $data['commune_id']
@@ -210,7 +210,7 @@ class CantonController extends Controller
      */
     public function show(Canton $canton)
     {
-        $user = auth()->user();
+        $user = Auth::user();
 
         /*
         |--------------------------------------------------------------------------
@@ -218,7 +218,7 @@ class CantonController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        if ($user->isDpa()) {
+        if ($this->isDpa($user)) {
 
             $canton->load('commune');
 
@@ -250,7 +250,7 @@ class CantonController extends Controller
      */
     public function edit(Canton $canton)
     {
-        $user = auth()->user();
+        $user = Auth::user();
 
         /*
         |--------------------------------------------------------------------------
@@ -260,7 +260,7 @@ class CantonController extends Controller
 
         $canton->load('commune');
 
-        if ($user->isDpa()) {
+        if ($this->isDpa($user)) {
 
             if (
                 !$canton->commune ||
@@ -281,7 +281,7 @@ class CantonController extends Controller
         */
 
         $communes = Commune::when(
-            $user->isDpa(),
+            $this->isDpa($user),
             function ($query) use ($user) {
 
                 $query->where(
@@ -313,7 +313,7 @@ class CantonController extends Controller
         Canton $canton
     )
     {
-        $user = auth()->user();
+        $user = $request->user();
 
         $data = $request->validated();
 
@@ -325,7 +325,7 @@ class CantonController extends Controller
 
         $canton->load('commune');
 
-        if ($user->isDpa()) {
+        if ($this->isDpa($user)) {
 
             if (
                 !$canton->commune ||
@@ -377,7 +377,7 @@ class CantonController extends Controller
      */
     public function destroy(Canton $canton)
     {
-        $user = auth()->user();
+        $user = Auth::user();
 
         /*
         |--------------------------------------------------------------------------
@@ -385,7 +385,7 @@ class CantonController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        if ($user->isDpa()) {
+        if ($this->isDpa($user)) {
 
             $canton->load('commune');
 
@@ -410,5 +410,10 @@ class CantonController extends Controller
                 'success',
                 'Canton supprimé avec succès.'
             );
+    }
+
+    private function isDpa($user): bool
+    {
+        return strtolower((string) $user->getAttribute('role')) === 'dpa';
     }
 }

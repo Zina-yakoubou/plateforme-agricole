@@ -1,645 +1,451 @@
 @extends('layouts.app')
 
-@section('page-title', 'Contrôle qualité')
-
-@section(
-    'page-subtitle',
-    'Vérification de la qualité des données collectées par vos équipes'
-)
+@section('title', 'Contrôle qualité & Validation')
 
 @section('content')
 
-<div class="mx-auto max-w-7xl space-y-6">
+@php
+    $campagneCloturee = $campagneActive && isset($campagneActive->statut) && $campagneActive->statut !== 'active';
+    $totalFiches = $villageSelectionne ? $recensementsVillage->count() : 0;
+    $nbValidees = $villageSelectionne ? $recensementsVillage->where('statut', 'valide')->count() : 0;
+    $nbACorriger = $villageSelectionne ? $recensementsVillage->where('statut', 'a_corriger')->count() : 0;
+    $nbTransmises = $villageSelectionne ? $recensementsVillage->where('statut', 'envoye')->count() : 0;
+@endphp
 
-    {{-- ============================================================
-        EN-TÊTE
-    ============================================================= --}}
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+<div class="space-y-6">
+
+    {{-- =========================================================
+         EN-TÊTE DE LA PAGE
+    ========================================================== --}}
+    <div class="flex flex-col gap-4 border-b border-gray-200 pb-5 lg:flex-row lg:items-center lg:justify-between">
 
         <div>
-            <h1 class="text-2xl font-semibold text-gray-900">
-                Contrôle qualité
-            </h1>
+            <nav class="mb-2 flex items-center gap-2 text-xs font-medium text-gray-500">
+                <span>Supervision</span>
+                <svg class="h-3.5 w-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m9 5 7 7-7 7" />
+                </svg>
+                <span class="text-gray-800">Contrôle qualité &amp; Validation</span>
+            </nav>
+
+            <div class="flex flex-wrap items-center gap-3">
+                <h1 class="text-2xl font-semibold tracking-tight text-gray-900">
+                    Contrôle qualité par village
+                </h1>
+
+                @if($campagneActive)
+                    <span class="inline-flex items-center rounded-md border border-emerald-200 bg-[#e5f2ee] px-2.5 py-0.5 text-xs font-medium text-[#00503b]">
+                        {{ $campagneActive->libelle ?? $campagneActive->nom ?? 'Campagne active' }}
+                    </span>
+                @endif
+            </div>
 
             <p class="mt-1 text-sm text-gray-500">
-                Vérifiez la qualité et la complétude des données collectées
-                par les agents que vous supervisez.
+                Revue des fiches de recensement, validation qualité, retour en correction et transmission.
             </p>
         </div>
 
-        @if($campagneActive)
-            <div
-                class="inline-flex items-center gap-2 rounded-full
-                       border border-green-200 bg-green-50
-                       px-4 py-2 text-sm font-medium text-green-700"
-            >
-                <span class="h-2 w-2 rounded-full bg-green-500"></span>
-
-                Campagne active :
-                <span class="font-semibold">
-                    {{ $campagneActive->libelle }}
-                </span>
-            </div>
-        @else
-            <div
-                class="inline-flex items-center gap-2 rounded-full
-                       border border-gray-200 bg-gray-50
-                       px-4 py-2 text-sm font-medium text-gray-600"
-            >
-                Aucune campagne active
+        @if($villageSelectionne && $nbValidees > 0 && ! $campagneCloturee)
+            <div class="flex items-center gap-2">
+                <button
+                    type="submit"
+                    form="form_envoi_fiches_global"
+                    class="inline-flex items-center gap-2 rounded-lg bg-[#006a4f] px-4 py-2.5 text-sm font-medium text-white shadow-xs transition hover:bg-[#156c52]"
+                >
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                    </svg>
+                    Transmettre les fiches validées
+                </button>
             </div>
         @endif
 
     </div>
 
 
-    {{-- ============================================================
-        INFORMATION
-    ============================================================= --}}
-    <div
-        class="rounded-xl border border-[#006a4f]/20
-               bg-[#006a4f]/5 p-5"
-    >
+    {{-- =========================================================
+         NOTIFICATIONS
+    ========================================================== --}}
+    @if ($campagneCloturee)
+        <div class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            Campagne clôturée : consultation uniquement, aucune validation, correction ou transmission n'est possible.
+        </div>
+    @endif
 
-        <div class="flex items-start gap-4">
+    @if (session('success'))
+        <div class="rounded-lg border border-emerald-200 bg-[#e5f2ee] px-4 py-3 text-sm font-medium text-[#00503b]">
+            {{ session('success') }}
+        </div>
+    @endif
 
-            <div
-                class="flex h-10 w-10 shrink-0 items-center justify-center
-                       rounded-lg bg-[#006a4f] text-white"
-            >
-                <svg
-                    class="h-5 w-5"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
+    @if ($errors->any())
+        <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <p class="font-semibold mb-1">Veuillez corriger les erreurs suivantes :</p>
+            <ul class="list-disc pl-5 space-y-1">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
+
+    {{-- =========================================================
+         SÉLECTION DU VILLAGE & INDICATEURS
+    ========================================================== --}}
+    <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+
+        <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-xs lg:col-span-7">
+            <form method="GET" action="{{ route('superviseur.controle-qualite.index') }}" class="flex flex-col gap-3 sm:flex-row sm:items-end">
+                <div class="flex-1">
+                    <label for="village_id" class="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1.5">
+                        Village supervisé
+                    </label>
+                    <select
+                        id="village_id"
+                        name="village_id"
+                        onchange="this.form.submit()"
+                        class="w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-sm text-gray-900 focus:border-[#006a4f] focus:outline-none focus:ring-2 focus:ring-[#006a4f]/15"
+                    >
+                        @forelse ($villages as $village)
+                            @php
+                                $nomVillage = $village->nom ?? $village->nomVillage ?? $village->libelle ?? ('Village #' . $village->getKey());
+                                $idVillage = $village->idVillage ?? $village->getKey();
+                            @endphp
+                            <option value="{{ $idVillage }}" @selected((int) ($villageSelectionne?->idVillage ?? 0) === (int) $idVillage)>
+                                {{ $nomVillage }} ({{ $village->canton->nomCanton ?? $village->canton->nom ?? 'Canton' }})
+                            </option>
+                        @empty
+                            <option value="">Aucun village affecté sous votre supervision</option>
+                        @endforelse
+                    </select>
+                </div>
+
+                <button
+                    type="submit"
+                    class="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
                 >
-                    <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="1.8"
-                        d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622C17.176 19.29 21 14.591 21 9c0-1.07-.14-2.107-.402-3.016z"
-                    />
-                </svg>
+                    Actualiser
+                </button>
+            </form>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:col-span-5">
+            <div class="rounded-xl border border-gray-200 bg-white p-3.5 shadow-xs">
+                <p class="text-xs text-gray-500">Fiches</p>
+                <p class="mt-1 text-xl font-semibold text-gray-900">{{ $totalFiches }}</p>
             </div>
-
-            <div>
-                <h2 class="font-semibold text-gray-900">
-                    Mission du contrôle qualité
-                </h2>
-
-                <p class="mt-1 text-sm leading-6 text-gray-600">
-                    Cette rubrique permet au superviseur de vérifier que les
-                    questionnaires sont correctement renseignés, d'identifier
-                    les omissions ou incohérences et de suivre les corrections
-                    demandées aux agents.
-                </p>
+            <div class="rounded-xl border border-gray-200 bg-white p-3.5 shadow-xs">
+                <p class="text-xs text-gray-500">Validées</p>
+                <p class="mt-1 text-xl font-semibold text-[#006a4f]">{{ $nbValidees }}</p>
             </div>
-
+            <div class="rounded-xl border border-gray-200 bg-white p-3.5 shadow-xs">
+                <p class="text-xs text-gray-500">À corriger</p>
+                <p class="mt-1 text-xl font-semibold text-red-700">{{ $nbACorriger }}</p>
+            </div>
+            <div class="rounded-xl border border-gray-200 bg-white p-3.5 shadow-xs">
+                <p class="text-xs text-gray-500">Transmises</p>
+                <p class="mt-1 text-xl font-semibold text-blue-700">{{ $nbTransmises }}</p>
+            </div>
         </div>
 
     </div>
 
 
-    {{-- ============================================================
-        STATISTIQUES
-    ============================================================= --}}
-    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-5">
+    {{-- =========================================================
+         TABLEAU / LISTE DES FICHES AVEC RECHERCHE INTÉGRÉE
+    ========================================================== --}}
+    <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xs">
 
-        {{-- Questionnaires --}}
-        <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+        @if($villageSelectionne)
+            @php
+                $nomVillageActif = $villageSelectionne->nom
+                    ?? $villageSelectionne->nomVillage
+                    ?? $villageSelectionne->libelle
+                    ?? ('Village #' . $villageSelectionne->getKey());
+            @endphp
 
-            <div class="flex items-center justify-between">
+            <div class="border-b border-gray-200 bg-gray-50/70 px-6 py-4">
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                        <h2 class="text-sm font-semibold text-gray-900">
+                            Fiches de recensement — {{ $nomVillageActif }}
+                        </h2>
+                        <p class="text-xs text-gray-500">
+                            Recherchez directement dans les fiches du village par maison, chef, agent, ménage ou exploitant.
+                        </p>
+                    </div>
 
-                <span class="text-sm font-medium text-gray-500">
-                    Questionnaires
-                </span>
+                    @if($recensementsVillage->count())
+                        <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+                            <div class="relative w-full sm:w-80">
+                                <svg
+                                    class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        stroke-width="2"
+                                        d="m21 21-4.35-4.35m1.35-5.65a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z"
+                                    />
+                                </svg>
+                                <input
+                                    type="search"
+                                    id="recherche_fiches_village"
+                                    placeholder="Rechercher une fiche..."
+                                    class="w-full rounded-lg border border-gray-300 bg-white py-2 pl-9 pr-3 text-xs text-gray-900 placeholder:text-gray-400 focus:border-[#006a4f] focus:outline-none focus:ring-2 focus:ring-[#006a4f]/15"
+                                >
+                            </div>
 
-                <div class="rounded-lg bg-gray-100 p-2">
+                            <span id="compteur_recherche_fiches" class="whitespace-nowrap text-xs text-gray-500">
+                                {{ $totalFiches }} fiche(s)
+                            </span>
 
-                    <svg
-                        class="h-5 w-5 text-gray-600"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                    >
-                        <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="1.8"
-                            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h7l5 5v11a2 2 0 01-2 2z"
-                        />
-                    </svg>
+                            <button
+                                type="button"
+                                id="btn_reset_recherche_fiches"
+                                class="hidden rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                            >
+                                Effacer
+                            </button>
+                        </div>
+                    @endif
+                </div>
+            </div>
 
+            @if($recensementsVillage->count())
+
+                <form method="POST" action="{{ route('superviseur.envoyerFiches') }}" id="form_envoi_fiches_global">
+                    @csrf
+                </form>
+
+                <div id="liste_fiches_village" class="divide-y divide-gray-200">
+                    @foreach($recensementsVillage as $recensement)
+                        @php
+                            $statut = $recensement->statut;
+
+                            $badgeClass = match ($statut) {
+                                'valide'     => 'bg-[#e5f2ee] text-[#00503b]',
+                                'envoye'     => 'bg-blue-50 text-blue-800',
+                                'a_corriger' => 'bg-red-50 text-red-700',
+                                'termine',
+                                'pret_a_soumettre',
+                                'soumis'     => 'bg-amber-50 text-amber-800',
+                                default      => 'bg-gray-100 text-gray-700',
+                            };
+
+                            $libelleStatut = match ($statut) {
+                                'valide'           => 'Validée',
+                                'envoye'           => 'Transmise',
+                                'a_corriger'       => 'À corriger',
+                                'termine',
+                                'pret_a_soumettre',
+                                'soumis'           => 'À contrôler',
+                                'en_cours'         => 'En cours',
+                                default            => 'Brouillon',
+                            };
+
+                            $texteRecherche = collect([
+                                $recensement->maison?->numeroMaison,
+                                $recensement->maison?->nomChef,
+                                $recensement->agent?->name,
+                                $libelleStatut,
+                                $recensement->menages->map(fn ($m) => ($m->numeroMenage ?? '') . ' ' . ($m->nomChef ?? '') . ' ' . ($m->prenomChef ?? ''))->implode(' '),
+                                $recensement->menages->flatMap(fn ($m) => $m->exploitants)->map(fn ($ex) => ($ex->nom ?? '') . ' ' . ($ex->prenom ?? '') . ' ' . ($ex->numeroPiece ?? ''))->implode(' '),
+                            ])->filter()->join(' ');
+                        @endphp
+
+                        <div
+                            class="fiche-recensement p-6 transition hover:bg-gray-50/60 space-y-4"
+                            data-recherche="{{ mb_strtolower($texteRecherche) }}"
+                        >
+
+                            {{-- EN-TÊTE DE LA FICHE --}}
+                            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                <div class="flex items-start gap-3">
+                                    @if ($statut === 'valide' && ! $campagneCloturee)
+                                        <div class="pt-1">
+                                            <input
+                                                type="checkbox"
+                                                name="recensement_ids[]"
+                                                value="{{ $recensement->idRecensement }}"
+                                                form="form_envoi_fiches_global"
+                                                class="h-4 w-4 rounded border-gray-300 text-[#006a4f] focus:ring-[#006a4f]/20"
+                                            >
+                                        </div>
+                                    @endif
+
+                                    <div>
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <h3 class="text-sm font-semibold text-gray-900">
+                                                Maison N° {{ $recensement->maison?->numeroMaison ?? ('#' . $recensement->maison_id) }}
+                                            </h3>
+                                            @if ($recensement->maison?->nomChef)
+                                                <span class="text-xs text-gray-500">· Chef : {{ $recensement->maison->nomChef }}</span>
+                                            @endif
+                                        </div>
+
+                                        <p class="mt-0.5 text-xs text-gray-500">
+                                            Agent : <span class="font-medium text-gray-700">{{ $recensement->agent?->name ?? 'Agent inconnu' }}</span>
+                                            @if ($recensement->dateTerminaison)
+                                                · Soumis le {{ $recensement->dateTerminaison->format('d/m/Y à H:i') }}
+                                            @endif
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <span class="inline-flex w-fit items-center rounded-full px-3 py-1 text-xs font-semibold {{ $badgeClass }}">
+                                    {{ $libelleStatut }}
+                                </span>
+                            </div>
+
+                            {{-- MOTIF DE REJET --}}
+                            @if ($recensement->motifRejet)
+                                <div class="rounded-lg border border-red-200 bg-red-50/70 px-3.5 py-2.5 text-xs text-red-800">
+                                    <span class="font-semibold">Remarque envoyée à l'agent :</span>
+                                    {{ $recensement->motifRejet }}
+                                </div>
+                            @endif
+
+                            {{-- MÉNAGES & EXPLOITATIONS --}}
+                            <div class="rounded-lg border border-gray-200 bg-gray-50/60 p-4 space-y-3">
+                                <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">
+                                    Ménages rattachés ({{ $recensement->menages->count() }})
+                                </p>
+
+                                @forelse ($recensement->menages as $menage)
+                                    <div class="rounded-lg border border-gray-200 bg-white p-3.5 space-y-2">
+                                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-2">
+                                            <span class="text-xs font-semibold text-gray-900 sm:text-sm">
+                                                Ménage N° {{ $menage->numeroMenage }} — {{ $menage->nomChef }} {{ $menage->prenomChef }} ({{ $menage->sexeChef }})
+                                            </span>
+                                            <span class="rounded-md bg-gray-100 px-2.5 py-1 text-xs text-gray-600">
+                                                H: {{ $menage->nombreHommes ?? 0 }} · F: {{ $menage->nombreFemmes ?? 0 }} · G: {{ $menage->nombreGarcons ?? 0 }} · Fi: {{ $menage->nombreFilles ?? 0 }}
+                                            </span>
+                                        </div>
+
+                                        @forelse ($menage->exploitants as $exploitant)
+                                            @php
+                                                $exploitation = $exploitant->exploitation ?? null;
+                                                $parcelles = $exploitation?->parcelles ?? collect();
+                                            @endphp
+                                            <div class="border-l-2 border-[#006a4f] pl-3 py-0.5 space-y-1">
+                                                <p class="text-xs text-gray-800">
+                                                    Exploitant : <span class="font-semibold">{{ $exploitant->nom }} {{ $exploitant->prenom }}</span>
+                                                    @if ($exploitant->typePiece && $exploitant->typePiece !== 'aucune')
+                                                        <span class="font-mono text-[11px] text-gray-500">({{ strtoupper($exploitant->typePiece) }} : {{ $exploitant->numeroPiece ?? 'Non renseigné' }})</span>
+                                                    @endif
+                                                </p>
+
+                                                @if ($exploitation)
+                                                    <p class="text-xs">
+                                                        Type : <span class="font-medium text-gray-800">{{ ucfirst($exploitation->typeExploitation ?? '-') }}</span>
+                                                        · Parcelles : <span class="font-medium text-gray-800">{{ $parcelles->count() }}</span>
+                                                        · Superficie : <span class="font-semibold text-[#006a4f]">{{ number_format((float) $parcelles->sum('superficie'), 2) }} ha</span>
+                                                    </p>
+                                                @else
+                                                    <p class="text-xs italic text-gray-400">Aucune exploitation déclarée.</p>
+                                                @endif
+                                            </div>
+                                        @empty
+                                            <p class="text-xs italic text-gray-400">Aucun exploitant renseigné dans ce ménage.</p>
+                                        @endforelse
+                                    </div>
+                                @empty
+                                    <p class="text-xs italic text-gray-400">Aucun ménage collecté sur ce recensement.</p>
+                                @endforelse
+                            </div>
+
+                            {{-- ACTIONS SUR LA FICHE --}}
+                            @if ($statut !== 'envoye' && ! $campagneCloturee)
+                                <div class="flex flex-col gap-3 border-t border-gray-100 pt-3 lg:flex-row lg:items-center lg:justify-between">
+                                    <button
+                                        type="submit"
+                                        form="form_valider_{{ $recensement->uid }}"
+                                        class="inline-flex items-center justify-center gap-2 rounded-lg bg-[#006a4f] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#156c52]"
+                                    >
+                                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                                        </svg>
+                                        Valider la fiche
+                                    </button>
+
+                                    <div class="flex flex-col gap-2 sm:flex-row flex-1 max-w-xl">
+                                        <input
+                                            type="text"
+                                            name="motifRejet"
+                                            form="form_renvoyer_{{ $recensement->uid }}"
+                                            placeholder="Motif de renvoi à l'agent..."
+                                            required
+                                            class="flex-1 rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs text-gray-900 placeholder:text-gray-400 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-500/15"
+                                        >
+                                        <button
+                                            type="submit"
+                                            form="form_renvoyer_{{ $recensement->uid }}"
+                                            class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+                                        >
+                                            Renvoyer
+                                        </button>
+                                    </div>
+                                </div>
+                            @elseif ($statut === 'envoye')
+                                <div class="border-t border-gray-100 pt-2">
+                                    <p class="text-xs font-medium text-blue-700">
+                                        Fiche transmise le {{ $recensement->dateEnvoi?->format('d/m/Y à H:i') ?? '—' }}
+                                    </p>
+                                </div>
+                            @endif
+
+                        </div>
+                    @endforeach
                 </div>
 
-            </div>
-
-            <p class="mt-3 text-2xl font-semibold text-gray-900">
-                {{ $stats['questionnaires'] }}
-            </p>
-
-        </div>
-
-
-        {{-- Incomplets --}}
-        <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-
-            <div class="flex items-center justify-between">
-
-                <span class="text-sm font-medium text-gray-500">
-                    Incomplets
-                </span>
-
-                <div class="rounded-lg bg-yellow-50 p-2">
-
-                    <svg
-                        class="h-5 w-5 text-yellow-600"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                    >
-                        <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="1.8"
-                            d="M12 9v4m0 4h.01M10.29 3.86l-8.1 14a2 2 0 001.73 3h16.16a2 2 0 001.73-3l-8.1-14a2 2 0 00-3.42 0z"
-                        />
-                    </svg>
-
+                <div id="aucun_resultat_recherche_fiches" class="hidden px-6 py-12 text-center">
+                    <p class="text-sm font-semibold text-gray-900">Aucune fiche ne correspond à votre recherche</p>
+                    <p class="mt-1 text-xs text-gray-500">Modifiez votre critère ou réinitialisez le filtre.</p>
                 </div>
 
-            </div>
+            @else
 
-            <p class="mt-3 text-2xl font-semibold text-gray-900">
-                {{ $stats['incomplets'] }}
-            </p>
-
-        </div>
-
-
-        {{-- Incohérences --}}
-        <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-
-            <div class="flex items-center justify-between">
-
-                <span class="text-sm font-medium text-gray-500">
-                    Incohérences
-                </span>
-
-                <div class="rounded-lg bg-red-50 p-2">
-
-                    <svg
-                        class="h-5 w-5 text-red-600"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                    >
-                        <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="1.8"
-                            d="M6 18L18 6M6 6l12 12"
-                        />
-                    </svg>
-
+                <div class="px-6 py-14 text-center">
+                    <p class="text-sm font-semibold text-gray-900">Aucune fiche enregistrée pour ce village</p>
+                    <p class="mt-1 text-xs text-gray-500">
+                        Les fiches soumises pour « {{ $nomVillageActif }} » apparaîtront ici.
+                    </p>
                 </div>
 
-            </div>
+            @endif
 
-            <p class="mt-3 text-2xl font-semibold text-gray-900">
-                {{ $stats['incoherences'] }}
-            </p>
-
-        </div>
-
-
-        {{-- Corrections --}}
-        <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-
-            <div class="flex items-center justify-between">
-
-                <span class="text-sm font-medium text-gray-500">
-                    Corrections
-                </span>
-
-                <div class="rounded-lg bg-blue-50 p-2">
-
-                    <svg
-                        class="h-5 w-5 text-blue-600"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
+            @foreach ($recensementsVillage as $recensement)
+                @if ($recensement->statut !== 'envoye' && ! $campagneCloturee)
+                    <form
+                        id="form_valider_{{ $recensement->uid }}"
+                        method="POST"
+                        action="{{ route('superviseur.recensements.valider', $recensement) }}"
+                        class="hidden"
                     >
-                        <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="1.8"
-                            d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.5-7.5a2.121 2.121 0 113 3L12 16l-4 1 1-4 7.5-7.5z"
-                        />
-                    </svg>
+                        @csrf
+                    </form>
 
-                </div>
-
-            </div>
-
-            <p class="mt-3 text-2xl font-semibold text-gray-900">
-                {{ $stats['corrections'] }}
-            </p>
-
-        </div>
-
-
-        {{-- Vérifications --}}
-        <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-
-            <div class="flex items-center justify-between">
-
-                <span class="text-sm font-medium text-gray-500">
-                    Vérifications
-                </span>
-
-                <div class="rounded-lg bg-purple-50 p-2">
-
-                    <svg
-                        class="h-5 w-5 text-purple-600"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
+                    <form
+                        id="form_renvoyer_{{ $recensement->uid }}"
+                        method="POST"
+                        action="{{ route('superviseur.recensements.renvoyer', $recensement) }}"
+                        class="hidden"
                     >
-                        <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="1.8"
-                            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                        />
-
-                        <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="1.8"
-                            d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-                        />
-                    </svg>
-
-                </div>
-
-            </div>
-
-            <p class="mt-3 text-2xl font-semibold text-gray-900">
-                {{ $stats['verifications'] }}
-            </p>
-
-        </div>
-
-    </div>
-
-
-    {{-- ============================================================
-        TYPES DE CONTRÔLE
-    ============================================================= --}}
-    <div class="rounded-xl border border-gray-200 bg-white shadow-sm">
-
-        <div class="border-b border-gray-200 px-6 py-5">
-
-            <h2 class="text-lg font-semibold text-gray-900">
-                Contrôles à effectuer
-            </h2>
-
-            <p class="mt-1 text-sm text-gray-500">
-                Accédez aux différents contrôles de qualité de la collecte.
-            </p>
-
-        </div>
-
-
-        <div class="grid grid-cols-1 gap-5 p-6 md:grid-cols-2 lg:grid-cols-4">
-
-            {{-- Questionnaires incomplets --}}
-            <div
-                class="rounded-xl border border-gray-200 p-5
-                       transition hover:border-yellow-300
-                       hover:bg-yellow-50/40"
-            >
-
-                <div
-                    class="mb-4 flex h-10 w-10 items-center justify-center
-                           rounded-lg bg-yellow-50"
-                >
-                    <svg
-                        class="h-5 w-5 text-yellow-600"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                    >
-                        <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="1.8"
-                            d="M12 9v4m0 4h.01M10.29 3.86l-8.1 14a2 2 0 001.73 3h16.16a2 2 0 001.73-3l-8.1-14a2 2 0 00-3.42 0z"
-                        />
-                    </svg>
-                </div>
-
-                <h3 class="font-semibold text-gray-900">
-                    Questionnaires incomplets
-                </h3>
-
-                <p class="mt-2 text-sm leading-5 text-gray-500">
-                    Identifier les questionnaires comportant des informations
-                    manquantes.
-                </p>
-
-                <button
-                    type="button"
-                    disabled
-                    class="mt-4 text-sm font-medium text-gray-400"
-                >
-                    Bientôt disponible
-                </button>
-
-            </div>
-
-
-            {{-- Incohérences --}}
-            <div
-                class="rounded-xl border border-gray-200 p-5
-                       transition hover:border-red-300
-                       hover:bg-red-50/40"
-            >
-
-                <div
-                    class="mb-4 flex h-10 w-10 items-center justify-center
-                           rounded-lg bg-red-50"
-                >
-                    <svg
-                        class="h-5 w-5 text-red-600"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                    >
-                        <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="1.8"
-                            d="M6 18L18 6M6 6l12 12"
-                        />
-                    </svg>
-                </div>
-
-                <h3 class="font-semibold text-gray-900">
-                    Incohérences
-                </h3>
-
-                <p class="mt-2 text-sm leading-5 text-gray-500">
-                    Repérer les réponses qui ne respectent pas les règles
-                    de cohérence définies.
-                </p>
-
-                <button
-                    type="button"
-                    disabled
-                    class="mt-4 text-sm font-medium text-gray-400"
-                >
-                    Bientôt disponible
-                </button>
-
-            </div>
-
-
-            {{-- Corrections --}}
-            <div
-                class="rounded-xl border border-gray-200 p-5
-                       transition hover:border-blue-300
-                       hover:bg-blue-50/40"
-            >
-
-                <div
-                    class="mb-4 flex h-10 w-10 items-center justify-center
-                           rounded-lg bg-blue-50"
-                >
-                    <svg
-                        class="h-5 w-5 text-blue-600"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                    >
-                        <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="1.8"
-                            d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.5-7.5a2.121 2.121 0 113 3L12 16l-4 1 1-4 7.5-7.5z"
-                        />
-                    </svg>
-                </div>
-
-                <h3 class="font-semibold text-gray-900">
-                    Corrections demandées
-                </h3>
-
-                <p class="mt-2 text-sm leading-5 text-gray-500">
-                    Suivre les observations transmises aux agents et les
-                    corrections à effectuer.
-                </p>
-
-                <button
-                    type="button"
-                    disabled
-                    class="mt-4 text-sm font-medium text-gray-400"
-                >
-                    Bientôt disponible
-                </button>
-
-            </div>
-
-
-            {{-- Visites --}}
-            <div
-                class="rounded-xl border border-gray-200 p-5
-                       transition hover:border-purple-300
-                       hover:bg-purple-50/40"
-            >
-
-                <div
-                    class="mb-4 flex h-10 w-10 items-center justify-center
-                           rounded-lg bg-purple-50"
-                >
-                    <svg
-                        class="h-5 w-5 text-purple-600"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                    >
-                        <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="1.8"
-                            d="M17.657 16.657L13.414 21a2 2 0 01-2.828 0l-4.243-4.343a8 8 0 1111.314 0z"
-                        />
-
-                        <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="1.8"
-                            d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-                        />
-                    </svg>
-                </div>
-
-                <h3 class="font-semibold text-gray-900">
-                    Visites de vérification
-                </h3>
-
-                <p class="mt-2 text-sm leading-5 text-gray-500">
-                    Préparer et suivre les visites de contrôle effectuées
-                    auprès des ménages ou exploitations.
-                </p>
-
-                <button
-                    type="button"
-                    disabled
-                    class="mt-4 text-sm font-medium text-gray-400"
-                >
-                    Bientôt disponible
-                </button>
-
-            </div>
-
-        </div>
-
-    </div>
-
-
-    {{-- ============================================================
-        ZONES SUPERVISÉES
-    ============================================================= --}}
-    <div class="rounded-xl border border-gray-200 bg-white shadow-sm">
-
-        <div class="border-b border-gray-200 px-6 py-5">
-
-            <h2 class="text-lg font-semibold text-gray-900">
-                Zones sous supervision
-            </h2>
-
-            <p class="mt-1 text-sm text-gray-500">
-                Villages actuellement affectés à vos équipes.
-            </p>
-
-        </div>
-
-
-        @if($affectations->isEmpty())
-
-            <div class="px-6 py-12 text-center">
-
-                <p class="text-sm font-medium text-gray-600">
-                    Aucune zone affectée
-                </p>
-
-                <p class="mt-1 text-sm text-gray-400">
-                    Les villages affectés à vos équipes apparaîtront ici.
-                </p>
-
-            </div>
+                        @csrf
+                    </form>
+                @endif
+            @endforeach
 
         @else
 
-            <div class="overflow-x-auto">
-
-                <table class="min-w-full divide-y divide-gray-200">
-
-                    <thead class="bg-gray-50">
-
-                        <tr>
-
-                            <th
-                                class="px-6 py-3 text-left text-xs
-                                       font-semibold uppercase tracking-wider
-                                       text-gray-500"
-                            >
-                                Village
-                            </th>
-
-                            <th
-                                class="px-6 py-3 text-left text-xs
-                                       font-semibold uppercase tracking-wider
-                                       text-gray-500"
-                            >
-                                Équipe
-                            </th>
-
-                            <th
-                                class="px-6 py-3 text-left text-xs
-                                       font-semibold uppercase tracking-wider
-                                       text-gray-500"
-                            >
-                                Agents
-                            </th>
-
-                            <th
-                                class="px-6 py-3 text-left text-xs
-                                       font-semibold uppercase tracking-wider
-                                       text-gray-500"
-                            >
-                                État du contrôle
-                            </th>
-
-                        </tr>
-
-                    </thead>
-
-                    <tbody class="divide-y divide-gray-100 bg-white">
-
-                        @foreach($affectations as $affectation)
-
-                            <tr class="hover:bg-gray-50">
-
-                                <td class="px-6 py-4">
-
-                                    <div class="font-medium text-gray-900">
-                                        {{ $affectation->village?->nom ?? 'Village non renseigné' }}
-                                    </div>
-
-                                </td>
-
-
-                                <td class="px-6 py-4 text-sm text-gray-600">
-
-                                    {{ $affectation->equipe?->libelle
-                                        ?? $affectation->equipe?->reference
-                                        ?? 'Équipe non renseignée' }}
-
-                                </td>
-
-
-                                <td class="px-6 py-4 text-sm text-gray-600">
-
-                                    {{ $affectation->equipe?->membres?->count() ?? 0 }}
-
-                                    agent(s)
-
-                                </td>
-
-
-                                <td class="px-6 py-4">
-
-                                    <span
-                                        class="inline-flex items-center rounded-full
-                                               bg-gray-100 px-3 py-1
-                                               text-xs font-medium text-gray-600"
-                                    >
-                                        Contrôle à effectuer
-                                    </span>
-
-                                </td>
-
-                            </tr>
-
-                        @endforeach
-
-                    </tbody>
-
-                </table>
-
+            <div class="px-6 py-14 text-center">
+                <p class="text-sm font-semibold text-gray-900">Aucun village sélectionné</p>
+                <p class="mt-1 text-xs text-gray-500">Sélectionnez un village pour consulter les fiches à contrôler.</p>
             </div>
 
         @endif
@@ -647,5 +453,49 @@
     </div>
 
 </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const inputRecherche = document.getElementById('recherche_fiches_village');
+        const btnReset = document.getElementById('btn_reset_recherche_fiches');
+        const compteur = document.getElementById('compteur_recherche_fiches');
+        const messageVide = document.getElementById('aucun_resultat_recherche_fiches');
+        const fiches = Array.from(document.querySelectorAll('.fiche-recensement'));
+
+        if (!inputRecherche || !fiches.length) return;
+
+        function filtrerFiches() {
+            const terme = inputRecherche.value.trim().toLowerCase();
+            let visibles = 0;
+
+            fiches.forEach(function (fiche) {
+                const indexTexte = fiche.getAttribute('data-recherche') || '';
+                const correspond = !terme || indexTexte.includes(terme);
+                fiche.classList.toggle('hidden', !correspond);
+                if (correspond) visibles++;
+            });
+
+            if (compteur) {
+                compteur.textContent = visibles + ' fiche(s)';
+            }
+            if (btnReset) {
+                btnReset.classList.toggle('hidden', !terme);
+            }
+            if (messageVide) {
+                messageVide.classList.toggle('hidden', visibles > 0);
+            }
+        }
+
+        inputRecherche.addEventListener('input', filtrerFiches);
+
+        if (btnReset) {
+            btnReset.addEventListener('click', function () {
+                inputRecherche.value = '';
+                filtrerFiches();
+                inputRecherche.focus();
+            });
+        }
+    });
+</script>
 
 @endsection

@@ -32,7 +32,7 @@ class StoreMaisonRequest extends FormRequest
                 'max:255',
             ],
 
-             ' nomChef' => [
+             'nomChef' => [
                 'nullable',
                 'string',
                 'max:255',

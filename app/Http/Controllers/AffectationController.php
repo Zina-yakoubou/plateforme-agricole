@@ -1291,10 +1291,10 @@ class AffectationController extends Controller
         public function show(Request $request, Affectation $affectation)
     {
         // Contrôle d'accès : vérification de l'équipe de l'agent
-        $user = auth()->user();
+        $user = Auth::user();
         $appartientEquipe = $affectation->equipe->membres()->where('users.id', $user->id)->exists();
 
-        if (! $appartientEquipe && ! $user->hasRole('admin')) {
+        if (! $appartientEquipe && ($user->role ?? null) !== 'admin') {
             abort(403, "Accès non autorisé à cette affectation.");
         }
 
@@ -1903,7 +1903,7 @@ class AffectationController extends Controller
 
         public function detailAgent(Request $request, Affectation $affectation)
     {
-        $user = auth()->user();
+        $user = $request->user();
 
         // Contrôle de sécurité : l'agent appartient-il à l'équipe ?
         $appartientEquipe = $affectation->equipe()
@@ -1971,180 +1971,63 @@ class AffectationController extends Controller
  * MES ZONES DE SUPERVISION
  * ================================================================
  */
-public function mesZonesSupervision(
-    Request $request
-): View {
+    public function mesZonesSupervision(Request $request): View
+    {
+        $user = Auth::user();
 
-    $user = Auth::user();
+        $roleAttr = $user instanceof User ? $user->role_id : null;
+        $roleRelationValeur = strtolower(trim((string) (
+            $user?->role?->nom
+            ?? $user?->role?->libelle
+            ?? $user?->role?->code
+            ?? $user?->role?->idRole
+            ?? ''
+        )));
+        $roleAttributValeur = is_string($roleAttr) ? strtolower(trim($roleAttr)) : '';
 
-    /*
-     * Seul un superviseur peut accéder à cette page.
-     */
-    abort_unless(
-        $user->isSuperviseur(),
-        403,
-        'Cette page est réservée aux superviseurs.'
-    );
-
-    $search = trim(
-        $request->input('search', '')
-    );
-
-    $query = Affectation::query()
-        ->with([
-            'campagne',
-            'equipe.superviseur',
-            'equipe.membres',
-            'village.canton.commune.prefecture',
-        ])
-
-        /*
-         * Seulement les affectations actives.
-         */
-        ->where(
-            'statut',
-            'active'
-        )
-
-        /*
-         * Seulement les équipes dont
-         * l'utilisateur connecté est superviseur.
-         */
-        ->whereHas(
-            'equipe',
-            function ($query) use ($user) {
-
-                $query->where(
-                    'superviseur_id',
-                    $user->id
-                );
-            }
+        $estSuperviseur = $user && (
+            (method_exists($user, 'isSuperviseur') && $user->isSuperviseur())
+            || in_array($roleAttributValeur, ['superviseur', 'sup', 'r03'], true)
+            || in_array($roleRelationValeur, ['superviseur', 'sup', 'r03'], true)
+            || str_contains($roleAttributValeur, 'superviseur')
+            || str_contains($roleRelationValeur, 'superviseur')
         );
 
-    /*
-     * ============================================================
-     * RECHERCHE
-     * ============================================================
-     */
-    if ($search !== '') {
+        abort_unless($estSuperviseur, 403, 'Cette page est réservée aux superviseurs.');
 
-        $query->where(function ($q) use ($search) {
+        $search = trim((string) $request->input('search', ''));
 
-            /*
-             * Campagne
-             */
-            $q->whereHas(
+        $affectations = Affectation::query()
+            ->with([
                 'campagne',
-                function ($campagne) use ($search) {
+                'equipe.superviseur',
+                'equipe.membres',
+                'village.canton.commune.prefecture',
+            ])
+            ->where('statut', 'active')
+            ->whereHas('equipe', function ($query) use ($user) {
+                $query->where('superviseur_id', $user->id);
+            })
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('reference', 'like', "%{$search}%")
+                        ->orWhereHas('village', function ($village) use ($search) {
+                            $village->where('nom', 'like', "%{$search}%")
+                                ->orWhere('code', 'like', "%{$search}%");
+                        })
+                        ->orWhereHas('equipe', function ($equipe) use ($search) {
+                            $equipe->where('nom', 'like', "%{$search}%")
+                                ->orWhere('libelle', 'like', "%{$search}%")
+                                ->orWhere('reference', 'like', "%{$search}%");
+                        });
+                });
+            })
+            ->orderBy('village_id')
+            ->paginate(15)
+            ->withQueryString();
 
-                    $campagne
-                        ->where(
-                            'nom',
-                            'like',
-                            "%{$search}%"
-                        )
-                        ->orWhere(
-                            'codeCampagne',
-                            'like',
-                            "%{$search}%"
-                        );
-                }
-            )
-
-            /*
-             * Équipe
-             */
-            ->orWhereHas(
-                'equipe',
-                function ($equipe) use ($search) {
-
-                    $equipe
-                        ->where(
-                            'reference',
-                            'like',
-                            "%{$search}%"
-                        )
-                        ->orWhere(
-                            'nom',
-                            'like',
-                            "%{$search}%"
-                        );
-                }
-            )
-
-            /*
-             * Village
-             */
-            ->orWhereHas(
-                'village',
-                function ($village) use ($search) {
-
-                    $village
-                        ->where(
-                            'nom',
-                            'like',
-                            "%{$search}%"
-                        )
-                        ->orWhere(
-                            'code',
-                            'like',
-                            "%{$search}%"
-                        );
-                }
-            )
-
-            /*
-             * Canton
-             */
-            ->orWhereHas(
-                'village.canton',
-                function ($canton) use ($search) {
-
-                    $canton->where(
-                        'nom',
-                        'like',
-                        "%{$search}%"
-                    );
-                }
-            )
-
-            /*
-             * Commune
-             */
-            ->orWhereHas(
-                'village.canton.commune',
-                function ($commune) use ($search) {
-
-                    $commune->where(
-                        'nom',
-                        'like',
-                        "%{$search}%"
-                    );
-                }
-            );
-        });
+        return view('superviseur.zones.index', compact('affectations', 'search'));
     }
-
-    /*
-     * ============================================================
-     * PAGINATION
-     * ============================================================
-     */
-    $affectations = $query
-        ->orderBy(
-            'village_id'
-        )
-        ->paginate(15)
-        ->withQueryString();
-
-    return view(
-        'superviseur.zones.index',
-        compact(
-            'affectations',
-            'search'
-        )
-    );
-}
 
 
     /**
@@ -2152,36 +2035,35 @@ public function mesZonesSupervision(
      * DÉTAIL D'UNE ZONE DE SUPERVISION
      * ================================================================
      */
-    public function zoneSupervision(
-        Affectation $affectation
-    ): View {
-
+    public function zoneSupervision(Affectation $affectation): View
+    {
         $user = Auth::user();
 
-        abort_unless(
-            $user->isSuperviseur(),
-            403,
-            'Cette page est réservée aux superviseurs.'
+        $roleAttr = $user instanceof User ? $user->role_id : null;
+        $roleRelationValeur = strtolower(trim((string) (
+            $user?->role?->nom
+            ?? $user?->role?->libelle
+            ?? $user?->role?->code
+            ?? $user?->role?->idRole
+            ?? ''
+        )));
+        $roleAttributValeur = is_string($roleAttr) ? strtolower(trim($roleAttr)) : '';
+
+        $estSuperviseur = $user && (
+            (method_exists($user, 'isSuperviseur') && $user->isSuperviseur())
+            || in_array($roleAttributValeur, ['superviseur', 'sup', 'r03'], true)
+            || in_array($roleRelationValeur, ['superviseur', 'sup', 'r03'], true)
+            || str_contains($roleAttributValeur, 'superviseur')
+            || str_contains($roleRelationValeur, 'superviseur')
         );
 
-        /*
-        * Vérifier que l'affectation appartient
-        * réellement à une équipe supervisée
-        * par l'utilisateur connecté.
-        */
-        $autorise = $affectation
-            ->equipe()
-            ->where(
-                'superviseur_id',
-                $user->id
-            )
+        abort_unless($estSuperviseur, 403, 'Cette page est réservée aux superviseurs.');
+
+        $autorise = Equipe::whereKey($affectation->equipe_id)
+            ->where('superviseur_id', $user->id)
             ->exists();
 
-        abort_unless(
-            $autorise,
-            403,
-            'Vous n’êtes pas autorisé à consulter cette zone.'
-        );
+        abort_unless($autorise, 403, 'Cette zone ne relève pas de vos équipes.');
 
         $affectation->load([
             'campagne',
@@ -2190,12 +2072,7 @@ public function mesZonesSupervision(
             'village.canton.commune.prefecture',
         ]);
 
-        return view(
-            'superviseur.zones.show',
-            compact(
-                'affectation'
-            )
-        );
+        return view('superviseur.zones.show', compact('affectation'));
     }
 
 

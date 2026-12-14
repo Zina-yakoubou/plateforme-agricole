@@ -14,7 +14,6 @@ return new class extends Migration
             $table->string('cle', 80);
             $table->text('valeur')->nullable();
             $table->timestamps();
-
             $table->unique(['groupe', 'cle']);
         });
     }

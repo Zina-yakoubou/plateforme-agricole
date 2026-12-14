@@ -19,7 +19,7 @@ class VillageController extends Controller
     {
         $search = $request->search;
 
-        $user = auth()->user();
+        $user = $request->user();
 
         $villages = Village::with(
                 'canton.commune.prefecture'
@@ -113,7 +113,7 @@ class VillageController extends Controller
      */
     public function create(Request $request)
     {
-        $user = auth()->user();
+        $user = $request->user();
 
         $canton = null;
 
@@ -197,7 +197,7 @@ class VillageController extends Controller
      */
     public function store(StoreVillageRequest $request)
     {
-        $user = auth()->user();
+        $user = $request->user();
 
         $data = $request->validated();
 
@@ -250,9 +250,9 @@ class VillageController extends Controller
     /**
      * Détail.
      */
-    public function show(Village $village)
+    public function show(Request $request, Village $village)
     {
-        $user = auth()->user();
+        $user = $request->user();
 
         $village->load(
             'canton.commune.prefecture.region',
@@ -294,9 +294,9 @@ class VillageController extends Controller
     /**
      * Formulaire de modification.
      */
-    public function edit(Village $village)
+    public function edit(Request $request, Village $village)
     {
-        $user = auth()->user();
+        $user = $request->user();
 
         $village->load(
             'canton.commune'
@@ -371,7 +371,7 @@ class VillageController extends Controller
         Village $village
     )
     {
-        $user = auth()->user();
+        $user = $request->user();
 
         $data = $request->validated();
 
@@ -445,7 +445,7 @@ class VillageController extends Controller
      */
     public function destroy(Village $village)
     {
-        $user = auth()->user();
+        $user = request()->user();
 
 
         /*
