@@ -107,7 +107,7 @@
     <div>
 
         <label
-            for="role_id"
+            for="role"
             class="block text-sm font-medium text-gray-700"
         >
             Rôle <span class="text-red-500">*</span>
@@ -118,13 +118,13 @@
             {{-- Un seul rôle autorisé --}}
             <input
                 type="hidden"
-                name="role_id"
-                value="{{ $roles->first()->idRole }}"
+                name="role"
+                value="{{ $roles->first()->name }}"
             >
 
             <input
                 type="text"
-                value="{{ $roles->first()->nom }}"
+                value="{{ $roles->first()->name }}"
                 readonly
                 class="mt-1 block w-full rounded-lg
                        border-gray-300 bg-gray-100
@@ -134,8 +134,8 @@
         @else
 
             <select
-                id="role_id"
-                name="role_id"
+                id="role"
+                name="role"
                 required
                 class="mt-1 block w-full rounded-lg
                        border-gray-300 shadow-sm
@@ -150,15 +150,15 @@
                 @foreach($roles as $item)
 
                     <option
-                        value="{{ $item->idRole }}"
+                        value="{{ $item->name }}"
                         @selected(
                             old(
-                                'role_id',
-                                $role->idRole ?? ($user->role_id ?? '')
-                            ) == $item->idRole
+                                'role',
+                                $role->name ?? (isset($user) ? $user->getRoleNames()->first() : '')
+                            ) === $item->name
                         )
                     >
-                        {{ $item->nom }}
+                        {{ $item->name }}
                     </option>
 
                 @endforeach
@@ -167,7 +167,7 @@
 
         @endif
 
-        @error('role_id')
+        @error('role')
             <p class="mt-1 text-sm text-red-600">
                 {{ $message }}
             </p>

@@ -113,11 +113,11 @@ class DashboardController extends Controller
 
         /*
         |--------------------------------------------------------------------------
-        | ROLE
+        | ROLE (Spatie)
         |--------------------------------------------------------------------------
         */
 
-        $role = $user->role?->nom ?? 'Utilisateur';
+        $role = $user->getRoleNames()->first() ?? 'Utilisateur';
 
         /*
         |--------------------------------------------------------------------------
@@ -168,7 +168,7 @@ class DashboardController extends Controller
                 $villageId
             ),
 
-            'Agent recenseur' => $this->dashboardAgent(
+            'Agent' => $this->dashboardAgent(
                 $request,
                 $user,
                 $role,
@@ -182,19 +182,7 @@ class DashboardController extends Controller
                 $villageId
             ),
 
-            default => $this->dashboardAdministrateur(
-                $request,
-                $user,
-                $role,
-                $campagnes,
-                $campagne,
-                $campagneActive,
-                $cantons,
-                $villages,
-                $campagneId,
-                $cantonId,
-                $villageId
-            ),
+            default => abort(403, 'Aucun rôle ne vous est attribué.'),
         };
     }
 
@@ -473,41 +461,26 @@ class DashboardController extends Controller
             $recensements
         );
 
+        /*
+        | Utilisateurs : "statut" est un booléen (true = actif).
+        */
         $utilisateursTotal = User::count();
 
-        $utilisateursActifs = User::whereNotNull(
-            'last_login_at'
-        )->count();
+        $utilisateursActifs = User::where('statut', true)->count();
+
+        $utilisateursInactifs = max(
+            0,
+            $utilisateursTotal - $utilisateursActifs
+        );
 
         /*
-        | Si last_login_at n'existe pas dans ta table users,
-        | cette partie doit être remplacée par ton vrai champ
-        | de connexion. Pour éviter une erreur SQL, on récupère
-        | ici les utilisateurs par rapport à leur statut si disponible.
+        | Répartition des utilisateurs par rôle (Spatie).
         */
-        try {
-            $utilisateursActifs = User::where(
-                'statut',
-                'actif'
-            )->count();
-
-            $utilisateursInactifs = max(
-                0,
-                $utilisateursTotal - $utilisateursActifs
-            );
-        } catch (\Throwable $e) {
-            $utilisateursActifs = $utilisateursTotal;
-            $utilisateursInactifs = 0;
-        }
-
-        /*
-        | Répartition des utilisateurs par rôle.
-        */
-        $utilisateursParRole = User::with('role')
+        $utilisateursParRole = User::with('roles')
             ->get()
             ->groupBy(
                 fn (User $item) =>
-                    $item->role?->nom ?? 'Sans rôle'
+                    $item->roles->first()?->name ?? 'Sans rôle'
             )
             ->map(fn ($items) => $items->count());
 
@@ -537,7 +510,7 @@ class DashboardController extends Controller
         /*
         | Derniers comptes.
         */
-        $comptesRecents = User::with('role')
+        $comptesRecents = User::with('roles')
             ->latest()
             ->take(5)
             ->get();
@@ -1065,7 +1038,7 @@ class DashboardController extends Controller
     }
 
     /**
-     * Tableau de bord Agent recenseur.
+     * Tableau de bord Agent.
      */
     private function dashboardAgent(
         Request $request,

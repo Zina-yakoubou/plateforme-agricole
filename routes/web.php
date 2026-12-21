@@ -42,22 +42,15 @@ use App\Http\Controllers\SaisonDistributionController;
 
 use App\Http\Controllers\ReferentielController;
 
-
-
-
 use App\Http\Controllers\Dpa\BaremeController;
-//use App\Http\Controllers\BesoinIntrantController; // Contrôleur de consolidation des besoins en intrants
-
 use App\Http\Controllers\Dpa\BesoinIntrantController;
 
-
 use App\Http\Controllers\ParametreController;
-
 use App\Http\Controllers\CarteController;
-
 use App\Http\Controllers\QuestionnaireController;
 
 /*
+|--------------------------------------------------------------------------
 | ACCUEIL PUBLIC
 |--------------------------------------------------------------------------
 */
@@ -70,6 +63,7 @@ Route::get('/', [HomeController::class, 'index'])->name('welcome');
 */
 Route::middleware(['auth'])->group(function () {
 
+    // Le dashboard reste protégé par "auth" seulement (évite la boucle de redirection)
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     /* PROFIL */
@@ -77,22 +71,26 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
-    /* SAISONS DE DISTRIBUTION */
-    Route::get('/saison-distributions', [SaisonDistributionController::class, 'index'])->name('saison-distributions.index');
-    Route::get('/saison-distributions/creer', [SaisonDistributionController::class, 'create'])->name('saison-distributions.create');
-    Route::post('/saison-distributions', [SaisonDistributionController::class, 'store'])->name('saison-distributions.store');
-    Route::get('/saison-distributions/{saisonDistribution}', [SaisonDistributionController::class, 'show'])->name('saison-distributions.show');
-    Route::get('/saison-distributions/{saisonDistribution}/modifier', [SaisonDistributionController::class, 'edit'])->name('saison-distributions.edit');
-    Route::put('/saison-distributions/{saisonDistribution}', [SaisonDistributionController::class, 'update'])->name('saison-distributions.update');
-    Route::delete('/saison-distributions/{saisonDistribution}', [SaisonDistributionController::class, 'destroy'])->name('saison-distributions.destroy');
+    /* SAISONS DE DISTRIBUTION & STATISTIQUES */
+    Route::middleware(['role:Administrateur|DPA|Superviseur'])->group(function () {
+        Route::get('/saison-distributions', [SaisonDistributionController::class, 'index'])->name('saison-distributions.index');
+        Route::get('/saison-distributions/creer', [SaisonDistributionController::class, 'create'])->name('saison-distributions.create');
+        Route::post('/saison-distributions', [SaisonDistributionController::class, 'store'])->name('saison-distributions.store');
+        Route::get('/saison-distributions/{saisonDistribution}', [SaisonDistributionController::class, 'show'])->name('saison-distributions.show');
+        Route::get('/saison-distributions/{saisonDistribution}/modifier', [SaisonDistributionController::class, 'edit'])->name('saison-distributions.edit');
+        Route::put('/saison-distributions/{saisonDistribution}', [SaisonDistributionController::class, 'update'])->name('saison-distributions.update');
+        Route::delete('/saison-distributions/{saisonDistribution}', [SaisonDistributionController::class, 'destroy'])->name('saison-distributions.destroy');
 
-    /* STATISTIQUES */
-    Route::get('/statistiques', [StatistiqueController::class, 'index'])->name('statistiques.index');
+        Route::get('/statistiques', [StatistiqueController::class, 'index'])->name('statistiques.index');
+    });
 });
 
-
-
-Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
+/*
+|--------------------------------------------------------------------------
+| ADMIN (RÉFÉRENTIEL, BESOINS, JOURNAL, PARAMÈTRES, CONSULTATION, CARTE)
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth', 'role:Administrateur'])->prefix('admin')->name('admin.')->group(function () {
 
     Route::get('/referentiel', [ReferentielController::class, 'index'])->name('referentiel.index');
 
@@ -108,20 +106,26 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
 
     // Intrants possibles d'une culture
     Route::put('/referentiel/cultures/intrants', [ReferentielController::class, 'syncIntrants'])->name('referentiel.cultures.intrants');
-    Route::get('/besoins', [\App\Http\Controllers\Admin\BesoinIntrantController::class, 'index'])
-            ->name('besoins.index');
-    Route::get('/journal-activites', [\App\Http\Controllers\Admin\JournalActiviteController::class, 'index'])
-            ->name('journal.index');
+    Route::get('/besoins', [\App\Http\Controllers\Admin\BesoinIntrantController::class, 'index'])->name('besoins.index');
+    Route::get('/journal-activites', [\App\Http\Controllers\Admin\JournalActiviteController::class, 'index'])->name('journal.index');
+
+    // Paramètres
+    Route::get('/parametres', [ParametreController::class, 'index'])->name('parametres.index');
+    Route::put('/parametres', [ParametreController::class, 'update'])->name('parametres.update');
+
+    // Consultation & carte
+    Route::get('/recensements', [RecensementController::class, 'consultationIndex'])->name('recensements.index');
+    Route::get('/recensements/{recensement}', [RecensementController::class, 'consultationShow'])->name('recensements.show');
+    Route::get('/carte', [CarteController::class, 'index'])->name('carte.index');
 });
+
 /*
 |--------------------------------------------------------------------------
-| ADMINISTRATEUR
+| ADMINISTRATEUR (RESSOURCES GLOBALES)
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', 'role:Administrateur'])->group(function () {
 
- // Référentiel : cultures, intrants et intrants possibles par culture
-    //Route::get('/referentiel', [ReferentielController::class, 'index'])->name('referentiel.index');
     /* UTILISATEURS */
     Route::get('/users', [UserController::class, 'index'])->name('users.index');
     Route::get('/users/create', [UserController::class, 'create'])->name('users.create');
@@ -191,8 +195,9 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('/campagnes/{campagne}/close', [CampagneRecensementController::class, 'close'])->name('campagnes.close');
     Route::patch('/campagnes/{campagne}/archive', [CampagneRecensementController::class, 'archive'])->name('campagnes.archive');
     Route::post('/campagnes/{campagne}/deploy', [CampagneRecensementController::class, 'deploy'])->name('campagnes.deploy');
-    
+
     Route::post('/questionnaires/ajax', [QuestionnaireController::class, 'storeAjax'])->name('questionnaires.store-ajax');
+
     /* AFFECTATIONS ADMIN */
     Route::get('/affectations', [AffectationController::class, 'index'])->name('affectations.index');
     Route::get('/affectations/create', [AffectationController::class, 'create'])->name('affectations.create');
@@ -203,13 +208,12 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('/affectations/{affectation}', [AffectationController::class, 'destroy'])->name('affectations.destroy');
 });
 
-
 /*
 |--------------------------------------------------------------------------
 | DPA
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth'])
+Route::middleware(['auth', 'role:Administrateur|DPA'])
     ->prefix('dpa')
     ->name('dpa.')
     ->group(function () {
@@ -248,15 +252,29 @@ Route::middleware(['auth'])
         Route::get('/planifications-prefectorales/{planificationPrefectorale}/edit', [PlanificationPrefectoraleController::class, 'edit'])->name('planifications-prefectorales.edit');
         Route::put('/planifications-prefectorales/{planificationPrefectorale}', [PlanificationPrefectoraleController::class, 'update'])->name('planifications-prefectorales.update');
         Route::delete('/planifications-prefectorales/{planificationPrefectorale}', [PlanificationPrefectoraleController::class, 'destroy'])->name('planifications-prefectorales.destroy');
-    });
 
+        // Barèmes agronomiques
+        Route::get('/baremes', [BaremeController::class, 'index'])->name('baremes.index');
+        Route::post('/baremes', [BaremeController::class, 'store'])->name('baremes.store');
+        Route::put('/baremes/modifier', [BaremeController::class, 'update'])->name('baremes.update');
+        Route::patch('/baremes/toggle', [BaremeController::class, 'toggleStatus'])->name('baremes.toggle');
+        Route::delete('/baremes/supprimer', [BaremeController::class, 'destroy'])->name('baremes.destroy');
+
+        // Consolidation & calcul des besoins en intrants
+        Route::get('/besoins', [BesoinIntrantController::class, 'index'])->name('besoins.index');
+        Route::match(['get', 'post'], '/besoins/calculer', [BesoinIntrantController::class, 'lancerCalculGlobal'])->name('besoins.calculer');
+
+        // Consultation recensements DPA
+        Route::get('/recensements', [RecensementController::class, 'consultationIndex'])->name('recensements.index');
+        Route::get('/recensements/{recensement}', [RecensementController::class, 'consultationShow'])->name('recensements.show');
+    });
 
 /*
 |--------------------------------------------------------------------------
 | PLANIFICATION GÉNÉRALE DES CAMPAGNES
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth'])
+Route::middleware(['auth', 'role:Administrateur|DPA'])
     ->prefix('campagnes/{campagne}/planification')
     ->name('campagnes.planification.')
     ->group(function () {
@@ -267,13 +285,12 @@ Route::middleware(['auth'])
         Route::put('/', [CampagnePlanificationController::class, 'update'])->name('update');
     });
 
-
 /*
 |--------------------------------------------------------------------------
 | SUPERVISEUR
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth'])
+Route::middleware(['auth', 'role:Administrateur|DPA|Superviseur'])
     ->prefix('superviseur')
     ->name('superviseur.')
     ->group(function () {
@@ -301,13 +318,12 @@ Route::middleware(['auth'])
             ->name('validations.index');
     });
 
-
 /*
 |--------------------------------------------------------------------------
-| AGENT RECENSEUR (ROUTES SIMPLIFIÉES & APPLaties)
+| AGENT (ROUTES SIMPLIFIÉES & APLATIES)
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth'])
+Route::middleware(['auth', 'role:Administrateur|Agent'])
     ->prefix('agent')
     ->name('agent.')
     ->group(function () {
@@ -333,9 +349,6 @@ Route::middleware(['auth'])
         Route::post('recensements/{recensement}/cloturer', [RecensementController::class, 'cloturerMaison'])->name('recensements.cloturer');
 
         /* MAISONS : liste des recensements d'une maison */
-        Route::get('/maisons/{maison}/recensements', [MaisonController::class, 'recensements'])
-            ->whereNumber('maison')
-            ->name('maisons.recensements');
         Route::get('/maisons/{maison}/recensements', [MaisonController::class, 'recensements'])
             ->whereNumber('maison')
             ->name('maisons.recensements.index');
@@ -382,13 +395,12 @@ Route::middleware(['auth'])
         Route::delete('/parcelles/{parcelle}', [ParcelleController::class, 'destroy'])->name('parcelles.destroy');
     });
 
-
 /*
 |--------------------------------------------------------------------------
 | RÉFÉRENTIELS PERMANENTS GLOBAUX (MAISONS & MÉNAGES HORS AGENT)
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', 'role:Administrateur|DPA|Superviseur|Agent'])->group(function () {
     Route::get('/villages/{village}/maisons', [MaisonController::class, 'index'])->name('villages.maisons.index');
     Route::get('/villages/{village}/maisons/create', [MaisonController::class, 'create'])->name('villages.maisons.create');
     Route::post('/villages/{village}/maisons', [MaisonController::class, 'store'])->name('villages.maisons.store');
@@ -406,49 +418,6 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('/menages/{menage}', [MenageController::class, 'destroy'])->name('menages.destroy');
 });
 
-
-
-
-
-Route::middleware(['auth'])->prefix('dpa')->name('dpa.')->group(function () {
-
-     
-
-    // 1. Gestion des Barèmes Agronomiques (identifiant envoyé en champ caché, URL masquée)
-    Route::get('/baremes', [BaremeController::class, 'index'])->name('baremes.index');
-    Route::post('/baremes', [BaremeController::class, 'store'])->name('baremes.store');
-    Route::put('/baremes/modifier', [BaremeController::class, 'update'])->name('baremes.update');
-    Route::patch('/baremes/toggle', [BaremeController::class, 'toggleStatus'])->name('baremes.toggle');
-    Route::delete('/baremes/supprimer', [BaremeController::class, 'destroy'])->name('baremes.destroy');
-
-    // 2. Consolidation des Besoins en Intrants
-    Route::get('/besoins', [BesoinIntrantController::class, 'index'])->name('besoins.index');
-
-    // 3. Calcul Automatique des Besoins en Intrants
-    Route::match(['get', 'post'], '/besoins/calculer', [BesoinIntrantController::class, 'lancerCalculGlobal'])->name('besoins.calculer');
-
-});
-
-
-
-Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
-    Route::get('/parametres', [ParametreController::class, 'index'])->name('parametres.index');
-    Route::put('/parametres', [ParametreController::class, 'update'])->name('parametres.update');
-});
-
-
-Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
-    Route::get('/recensements', [RecensementController::class, 'consultationIndex'])->name('recensements.index');
-    Route::get('/recensements/{recensement}', [RecensementController::class, 'consultationShow'])->name('recensements.show');
-    Route::get('/carte', [CarteController::class, 'index'])->name('carte.index');
-
-});
-
-Route::middleware(['auth'])->prefix('dpa')->name('dpa.')->group(function () {
-    Route::get('/recensements', [RecensementController::class, 'consultationIndex'])->name('recensements.index');
-    Route::get('/recensements/{recensement}', [RecensementController::class, 'consultationShow'])->name('recensements.show');
-
-});
 /*
 |--------------------------------------------------------------------------
 | AUTHENTIFICATION BREEZE

@@ -90,25 +90,10 @@ return new class extends Migration
             $table->boolean('statut')->default(true);
 
 
-            /*
-            |--------------------------------------------------------------------------
-            | Rôle
-            |--------------------------------------------------------------------------
-            |
-            | Exemple :
-            | R01 = Administrateur
-            | R02 = DPA
-            | R03 = Superviseur
-            | R04 = Technicien
-            | R05 = CACH
-            | R06 = Agent recenseur
-            |
-            */
+           
+          
 
-            $table->foreignId('role_id')
-                ->constrained('roles', 'idRole')
-                ->restrictOnDelete();
-
+            
             /*
             |--------------------------------------------------------------------------
             | Laravel

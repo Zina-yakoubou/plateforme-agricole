@@ -14,13 +14,10 @@
         <div class="flex flex-wrap items-center gap-3">
 
             {{-- DIRECTEUR PRÉFECTORAL --}}
-            @if(auth()->user()->isDPA())
+            @role('DPA')
 
                 <a
-                    href="{{ route('users.create', [
-                        'role' => 'agent',
-                        'redirect' => 'affectations.create'
-                    ]) }}"
+                    href="{{ route('dpa.agents.create') }}"
                     class="inline-flex items-center gap-2
                            rounded-lg
                            bg-[#006a4f]
@@ -51,11 +48,11 @@
                     Nouvel agent
                 </a>
 
-            @endif
+            @endrole
 
 
             {{-- ADMINISTRATEUR --}}
-            @if(auth()->user()->isAdmin())
+            @can('utilisateurs.gerer')
 
                 <a
                     href="{{ route('users.create') }}"
@@ -89,7 +86,7 @@
                     Nouvel utilisateur
                 </a>
 
-            @endif
+            @endcan
 
         </div>
 
@@ -215,7 +212,7 @@
                             type="text"
                             name="search"
                             value="{{ $search }}"
-                            placeholder="Rechercher par nom, email, login ou téléphone..."
+                            placeholder="Rechercher par nom, email, rôle ou téléphone..."
                             class="w-full
                                 rounded-lg
                                 border border-[#e5e7eb]
@@ -442,7 +439,9 @@
                             {{-- RÔLE --}}
                             <td class="px-6 py-4">
 
-                                @if($user->role)
+                                @php($nomRole = $user->getRoleNames()->first())
+
+                                @if($nomRole)
 
                                     <span class="inline-flex
                                                  items-center
@@ -452,7 +451,7 @@
                                                  text-xs font-semibold
                                                  text-[#006a4f]">
 
-                                        {{ $user->role->nom }}
+                                        {{ $nomRole }}
 
                                     </span>
 
@@ -581,12 +580,12 @@
 
 
                                     {{-- =====================================
-                                         ACTIONS AGENT RECENSEUR
+                                         ACTIONS AGENT
                                     ====================================== --}}
 
                                     @if(
-                                        auth()->user()->isDPA()
-                                        && $user->role?->nom === 'Agent recenseur'
+                                        auth()->user()->hasRole('DPA')
+                                        && $user->hasRole('Agent')
                                     )
 
 
