@@ -3,12 +3,12 @@
 
         <div class="text-sm text-gray-500">
             © {{ date('Y') }}
-            <span class="font-semibold text-gray-700">SIRA</span>.
+            <span class="font-semibold text-gray-700">{{ $appNom ?? config('app.name', 'SIRA') }}</span>.
             Tous droits réservés.
         </div>
 
         <div class="text-xs text-gray-400">
-            Système d’Information et de Recensement Agricole
+            Système d’Information et de Recensement Agricole — {{ $appOrganisme ?? 'Préfecture de Mô' }}
         </div>
 
     </div>

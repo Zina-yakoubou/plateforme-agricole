@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -12,75 +11,64 @@ class JournalActiviteController extends Controller
 {
     public function index(Request $request)
     {
-        $table = Schema::hasTable('activity_log')
-            ? 'activity_log'
-            : (Schema::hasTable('journal_activites') ? 'journal_activites' : null);
+        $hasJournalTable = Schema::hasTable('journal_activites');
+        $hasActivityLog  = Schema::hasTable('activity_log');
+        $tableExiste     = $hasJournalTable || $hasActivityLog;
 
-        if (! $table) {
+        if (! $tableExiste) {
             return view('admin.journal.index', [
-                'activites' => collect(),
-                'users' => User::orderBy('name')->get(),
-                'tableManquante' => true,
+                'tableExiste' => false,
+                'activites'   => collect(),
+                'actions'     => collect(),
+                'source'      => null,
             ]);
         }
 
-        $query = DB::table($table . ' as a')
-            ->leftJoin('users as u', 'u.id', '=', 'a.causer_id')
-            ->select([
-                'a.*',
-                'u.name as user_name',
-                'u.email as user_email',
+        if ($hasJournalTable) {
+            $query = DB::table('journal_activites')->orderByDesc('created_at');
+
+            if ($request->filled('action')) {
+                $query->where('action', $request->string('action'));
+            }
+
+            if ($request->filled('q')) {
+                $terme = '%' . $request->string('q') . '%';
+                $query->where(function ($q) use ($terme) {
+                    $q->where('description', 'like', $terme)
+                      ->orWhere('action', 'like', $terme);
+                });
+            }
+
+            $activites = $query->paginate(25)->withQueryString();
+            $actions   = DB::table('journal_activites')
+                ->select('action')
+                ->distinct()
+                ->orderBy('action')
+                ->pluck('action');
+
+            return view('admin.journal.index', [
+                'tableExiste' => true,
+                'activites'   => $activites,
+                'actions'     => $actions,
+                'source'      => 'journal_activites',
             ]);
-
-        // Filtre par utilisateur
-        if ($request->filled('user_id')) {
-            $query->where('a.causer_id', $request->input('user_id'));
         }
 
-        // Filtre par type d'action / événement
-        if ($request->filled('event')) {
-            $query->where('a.event', $request->input('event'));
+        // Repli si seule la table Spatie activity_log existe
+        $query = DB::table('activity_log')->orderByDesc('id');
+
+        if ($request->filled('q')) {
+            $terme = '%' . $request->string('q') . '%';
+            $query->where('description', 'like', $terme);
         }
 
-        // Recherche dans la description ou le type d'objet
-        if ($request->filled('search')) {
-            $terme = $request->input('search');
-            $query->where(function ($q) use ($terme) {
-                $q->where('a.description', 'like', "%{$terme}%")
-                  ->orWhere('a.subject_type', 'like', "%{$terme}%")
-                  ->orWhere('a.log_name', 'like', "%{$terme}%");
-            });
-        }
-
-        // Filtre par date de début
-        if ($request->filled('date_debut')) {
-            $query->whereDate('a.created_at', '>=', $request->input('date_debut'));
-        }
-
-        // Filtre par date de fin
-        if ($request->filled('date_fin')) {
-            $query->whereDate('a.created_at', '<=', $request->input('date_fin'));
-        }
-
-        $activites = $query
-            ->orderByDesc('a.created_at')
-            ->orderByDesc('a.id')
-            ->paginate(20)
-            ->withQueryString();
-
-        $events = DB::table($table)
-            ->whereNotNull('event')
-            ->distinct()
-            ->orderBy('event')
-            ->pluck('event');
-
-        $users = User::orderBy('name')->get();
+        $activites = $query->paginate(25)->withQueryString();
 
         return view('admin.journal.index', [
-            'activites' => $activites,
-            'users' => $users,
-            'events' => $events,
-            'tableManquante' => false,
+            'tableExiste' => true,
+            'activites'   => $activites,
+            'actions'     => collect(),
+            'source'      => 'activity_log',
         ]);
     }
 }

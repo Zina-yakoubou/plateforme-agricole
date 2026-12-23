@@ -44,42 +44,26 @@
 >
 
 
-    {{-- ====================================================================
-        EN-TÊTE
-    ===================================================================== --}}
-    <div
-        class="h-16 px-4 flex items-center justify-between
-               border-b border-border shrink-0"
-    >
+       {{-- ====================================================================
+            EN-TÊTE
+        ===================================================================== --}}
+        <div
+            class="h-16 px-4 flex items-center justify-between
+                border-b border-border shrink-0"
+        >
 
-        <div class="flex items-center gap-3 min-w-0">
-
-           
-{{-- 
-            <svg width="40" height="40" viewBox="0 0 64 64" aria-hidden="true" class="shrink-0">
-                <rect width="64" height="64" rx="14" fill="#14532d"/>
-                <path d="M43 22 C43 17 38 14.5 32 14.5 C26 14.5 21 17.5 21 22.5
-                        C21 27.5 26 29.5 32 32 C38 34.5 43 36.5 43 41.5
-                    C43 46.5 38 49.5 32 49.5 C26 49.5 21 47 21 42"
-                    fill="none" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round"/>
-            </svg>
-
-            <div
-                class="min-w-0"
-                x-show="!sidebarCollapsed"
-                x-transition.opacity
-            >
-                <h2  height="40" class="text-sm font-bold text-text-primary leading-tight whitespace-nowrap">
-        
-                    IRA
-                </h2>
-
-                
-            </div> --}}
+            @php
+                $nomApp = $appNom ?? config('app.name', 'SIRA');
+                $longueur = function_exists('mb_strlen') ? mb_strlen($nomApp) : strlen($nomApp);
+                $prefixeNom = $longueur > 1
+                    ? (function_exists('mb_substr') ? mb_substr($nomApp, 0, -1) : substr($nomApp, 0, -1))
+                    : '';
+                $derniereLettre = function_exists('mb_substr') ? mb_substr($nomApp, -1) : substr($nomApp, -1);
+            @endphp
 
             <a href="{{ url('/') }}"
                 class="group flex items-center gap-3 min-w-0"
-                aria-label="SIRA - Accueil">
+                aria-label="{{ $nomApp }} - Accueil">
 
                 {{-- Logo : le S dans le carré vert --}}
                 <svg width="40" height="40" viewBox="0 0 64 64" aria-hidden="true"
@@ -96,7 +80,7 @@
                     x-show="!sidebarCollapsed"
                     x-transition.opacity>
                     <h2 class="text-lg font-extrabold tracking-[0.18em] leading-none whitespace-nowrap text-green-900">
-                        SIR<span class="text-green-500">A</span>
+                        {{ $prefixeNom }}<span class="text-green-500">{{ $derniereLettre }}</span>
                     </h2>
                     <p class="mt-1 text-[10px] font-medium uppercase tracking-[0.2em] leading-none whitespace-nowrap text-text-secondary">
                         Recensement Agricole
@@ -105,85 +89,55 @@
 
             </a>
 
+            {{-- ================================================================
+                FERMER MOBILE
+            ================================================================= --}}
+            <button
+                type="button"
+                @click="sidebarOpen = false"
+                class="lg:hidden
+                    w-8 h-8
+                    flex items-center justify-center
+                    rounded-md
+                    border border-border
+                    text-text-secondary
+                    hover:bg-background-muted
+                    hover:text-primary
+                    transition-colors
+                    shrink-0"
+                aria-label="Fermer le menu"
+            >
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 6l12 12M18 6L6 18" />
+                </svg>
+            </button>
+
+            {{-- ================================================================
+                REPLIER / DÉPLIER DESKTOP
+            ================================================================= --}}
+            <button
+                type="button"
+                @click="sidebarCollapsed = !sidebarCollapsed"
+                class="hidden lg:flex
+                    w-8 h-8
+                    items-center justify-center
+                    rounded-md
+                    border border-border
+                    text-text-secondary
+                    hover:bg-background-muted
+                    hover:text-primary
+                    transition-colors
+                    duration-150
+                    shrink-0"
+                :aria-label="sidebarCollapsed ? 'Déplier le menu' : 'Replier le menu'"
+            >
+                <svg class="w-4 h-4 transition-transform duration-200" :class="sidebarCollapsed ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                </svg>
+            </button>
+
         </div>
 
-
-        {{-- ================================================================
-            FERMER MOBILE
-        ================================================================= --}}
-        <button
-            type="button"
-            @click="sidebarOpen = false"
-            class="lg:hidden
-                   w-8 h-8
-                   flex items-center justify-center
-                   rounded-md
-                   border border-border
-                   text-text-secondary
-                   hover:bg-background-muted
-                   hover:text-primary
-                   transition-colors
-                   shrink-0"
-            aria-label="Fermer le menu"
-        >
-            <svg
-                class="w-5 h-5"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-            >
-                <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M6 6l12 12M18 6L6 18"
-                />
-            </svg>
-        </button>
-
-
-        {{-- ================================================================
-            REPLIER / DÉPLIER DESKTOP
-        ================================================================= --}}
-        <button
-            type="button"
-            @click="sidebarCollapsed = !sidebarCollapsed"
-            class="hidden lg:flex
-                   w-8 h-8
-                   items-center justify-center
-                   rounded-md
-                   border border-border
-                   text-text-secondary
-                   hover:bg-background-muted
-                   hover:text-primary
-                   transition-colors
-                   duration-150
-                   shrink-0"
-            :aria-label="
-                sidebarCollapsed
-                    ? 'Déplier le menu'
-                    : 'Replier le menu'
-            "
-        >
-
-            <svg
-                class="w-4 h-4 transition-transform duration-200"
-                :class="sidebarCollapsed ? 'rotate-180' : ''"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-            >
-                <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M15 19l-7-7 7-7"
-                />
-            </svg>
-
-        </button>
-
-    </div>
 
 
 
