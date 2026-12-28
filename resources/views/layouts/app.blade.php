@@ -8,6 +8,14 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <title>{{ config('app.name', 'SIRA') }}</title>
+        <meta name="theme-color" content="#14532d">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-status-bar-style" content="default">
+        <meta name="apple-mobile-web-app-title" content="{{ $appNom ?? config('app.name', 'SIRA') }}">
+        <link rel="manifest" href="/manifest.json">
+        <link rel="apple-touch-icon" href="/images/pwa-192.png">
+
 
     {{-- Police --}}
     <link rel="preconnect" href="https://fonts.bunny.net">
@@ -56,6 +64,15 @@
     </style>
 
 </head>
+
+<script>
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('/sw.js').catch(() => {});
+        });
+    }
+</script>
+
 
 <body class="bg-[#f8faf9] text-slate-800 antialiased">
 

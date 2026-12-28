@@ -46,6 +46,15 @@
              FILTRE CAMPAGNE
         ====================================================== --}}
 
+        @if($campagne && !isset($prefecture))
+            <a
+                href="{{ route('statistiques.pdf', ['campagne_id' => $campagne->idCampagne]) }}"
+                class="rounded-lg bg-[#006a4f] px-4 py-2.5 text-center font-poppins text-sm font-semibold text-white lg:ml-auto"
+            >
+                Exporter en PDF
+            </a>
+        @endif
+
         <form
             method="GET"
             action="{{ route('statistiques.index') }}"
@@ -91,6 +100,39 @@
         </form>
 
     </div>
+
+
+    {{-- RAPPORT DU DPA --}}
+    @if($campagne && isset($prefecture))
+
+        <form
+            method="POST"
+            action="{{ route('statistiques.pdf') }}"
+            class="space-y-3 rounded-xl border border-[#d9ebe5] bg-white p-5 font-poppins text-sm"
+        >
+            @csrf
+            <input type="hidden" name="campagne_id" value="{{ $campagne->idCampagne }}">
+
+            <h2 class="text-base font-semibold text-[#212529]">Générer le rapport préfectoral</h2>
+
+            <label class="block">
+                Difficultés rencontrées
+                <textarea name="difficultes" rows="3" maxlength="3000"
+                          class="mt-1 w-full rounded-lg border-[#d1d5db]">{{ old('difficultes') }}</textarea>
+            </label>
+
+            <label class="block">
+                Recommandations
+                <textarea name="recommandations" rows="3" maxlength="3000"
+                          class="mt-1 w-full rounded-lg border-[#d1d5db]">{{ old('recommandations') }}</textarea>
+            </label>
+
+            <button type="submit" class="rounded-lg bg-[#006a4f] px-4 py-2.5 font-semibold text-white">
+                Télécharger le PDF
+            </button>
+        </form>
+
+    @endif
 
 
     {{-- =========================================================

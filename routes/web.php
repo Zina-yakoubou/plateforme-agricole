@@ -449,6 +449,11 @@ Route::middleware(['auth'])->prefix('dpa')->name('dpa.')->group(function () {
     Route::get('/recensements/{recensement}', [RecensementController::class, 'consultationShow'])->name('recensements.show');
 
 });
+
+
+Route::match(['get', 'post'], '/statistiques/pdf', [\App\Http\Controllers\StatistiqueController::class, 'exportPdf'])
+    ->middleware('auth')
+    ->name('statistiques.pdf');
 /*
 |--------------------------------------------------------------------------
 | AUTHENTIFICATION BREEZE

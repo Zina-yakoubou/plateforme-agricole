@@ -11,6 +11,7 @@ use App\Models\Prefecture;
 use App\Models\RattachementPrefecture;
 use App\Models\User;
 use App\Models\Village;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
@@ -130,6 +131,30 @@ class StatistiqueController extends Controller
         */
 
         abort(403, 'Vous n’êtes pas autorisé à consulter les statistiques.');
+    }
+
+
+    /**
+     * =========================================================================
+     * EXPORT PDF
+     * =========================================================================
+     * Réutilise index() : mêmes données et mêmes contrôles d'accès que la page.
+     */
+    public function exportPdf(Request $request)
+    {
+        $saisie = $request->validate([
+            'difficultes' => ['nullable', 'string', 'max:3000'],
+            'recommandations' => ['nullable', 'string', 'max:3000'],
+        ]);
+
+        $donnees = array_merge(
+            $this->index($request)->getData(),
+            $saisie
+        );
+
+        return Pdf::loadView('statistiques.pdf', $donnees)
+            ->setPaper('a4', 'portrait')
+            ->download('statistiques-' . now()->format('Y-m-d') . '.pdf');
     }
 
 
