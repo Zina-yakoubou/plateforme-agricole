@@ -310,7 +310,7 @@
         {{-- TABLE --}}
         <div class="overflow-x-auto">
 
-            <table class="w-full min-w-[1000px] text-sm">
+            <table class="users-table w-full min-w-0 text-sm md:min-w-[1000px]">
 
                 {{-- =================================================
                      THEAD
@@ -434,6 +434,10 @@
                             {{-- TÉLÉPHONE --}}
                             <td class="px-6 py-4 text-[#434343]">
 
+                                <span class="text-xs font-medium text-gray-500 md:hidden">
+                                    Téléphone
+                                </span>
+
                                 {{ $user->telephone ?? '—' }}
 
                             </td>
@@ -441,6 +445,10 @@
 
                             {{-- RÔLE --}}
                             <td class="px-6 py-4">
+
+                                <span class="text-xs font-medium text-gray-500 md:hidden">
+                                    Rôle
+                                </span>
 
                                 @if($user->role)
 
@@ -469,6 +477,10 @@
 
                             {{-- STATUT --}}
                             <td class="px-6 py-4 text-center">
+
+                                <span class="text-xs font-medium text-gray-500 md:hidden">
+                                    Statut
+                                </span>
 
                                 @if($user->statut)
 
@@ -534,6 +546,7 @@
                                     <a
                                         href="{{ route('users.show', $user) }}"
                                         title="Voir le profil et l'historique"
+                                        aria-label="Voir le profil et l'historique de {{ $user->name }}"
                                         class="inline-flex
                                                h-9 w-9
                                                items-center

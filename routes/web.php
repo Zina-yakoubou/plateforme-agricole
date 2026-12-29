@@ -62,6 +62,7 @@ use App\Http\Controllers\QuestionnaireController;
 |--------------------------------------------------------------------------
 */
 Route::get('/', [HomeController::class, 'index'])->name('welcome');
+Route::view('/offline', 'offline')->name('offline');
 
 /*
 |--------------------------------------------------------------------------
